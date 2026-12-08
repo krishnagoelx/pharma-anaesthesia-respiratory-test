@@ -2,6 +2,7 @@
 'use strict';
 var RECEIVER = 'https://script.google.com/macros/s/AKfycbyQYA1efSxQEuoLW81J7blYCU6RHRnlnGDs9UKIErHOnGSs-YLfQSJbhTV4JzRhyJYe/exec';
 var LS = 'pt2_state_v1';
+(function () { var c = document.createElement('style'); c.textContent = '.top{gap:8px}.top button{padding:6px 10px;min-height:38px;font-size:14px}.card{scroll-margin-top:60px}.navp{position:fixed;top:54px;left:0;right:0;max-height:70vh;overflow:auto;background:#fff;border-bottom:2px solid #1f6feb;box-shadow:0 8px 20px #0003;padding:10px 14px;z-index:9}.navp[hidden]{display:none}.navh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.navl{font-size:12px;color:#5c6670;margin-bottom:8px}.navl .qt{display:inline-block;width:14px;height:14px;min-height:0;padding:0;vertical-align:middle;margin:0 2px 0 8px}.navg{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px}.qt{min-height:40px;padding:0;border-radius:8px;font-size:14px;border:2px solid transparent}.qt.todo{background:#e8ebef;color:#1b1f24}.qt.done{background:#1a7f37;color:#fff}.qt.part{background:#f0b429;color:#1b1f24}.qt.cur{border-color:#1f6feb;box-shadow:0 0 0 2px #1f6feb}'; document.head.appendChild(c); })();
 var MAX_REC = 240; // seconds per spoken answer
 var P = [2,0,3,1,1,3,0,2,0,1,2,3,3,2,1,0];
 
@@ -228,7 +229,29 @@ function micTest() {
     .catch(function (e) { o.innerHTML = '<span class="bad-t">Blocked or missing (' + esc(e && e.name || e) + '). Allow the microphone in the browser settings for this site.</span>'; });
 }
 function topBar(s) {
-  return '<div class="top"><button class="sec" id="backtop" style="padding:6px 10px">&larr; Sections</button>' + '<span>' + s.id + '</span><span class="timer" id="tm"></span><span id="prog" class="muted"></span></div>';
+  return '<div class="top"><button class="sec" id="backtop">&larr; Sections</button><span class="timer" id="tm"></span><button class="sec" id="prog">Questions</button></div><div id="navp" class="navp" hidden></div>';
+}
+function qList(s) { return s.kind === 'mcq' ? mcqs : s.qs; }
+function qState(s, q) {
+  if (s.kind === 'mcq') return st.mcq[q.id] != null ? 'done' : 'todo';
+  var a = st.audio[q.id];
+  if (a && a.up) return 'done';
+  if (blobs[q.id] || (st.typed[q.id] || '').trim().length > 10) return 'part';
+  return 'todo';
+}
+function curIndex(s) {
+  var l = qList(s);
+  for (var i = 0; i < l.length; i++) { var e = document.getElementById('c-' + l[i].id); if (e && e.getBoundingClientRect().bottom > 90) return i; }
+  return l.length - 1;
+}
+function renderNav(s) {
+  var p = $('#navp'); if (!p || p.hidden) return;
+  var l = qList(s), cur = curIndex(s), n = 0, h = '';
+  l.forEach(function (q, i) { var t = qState(s, q); if (t === 'done') n++; h += '<button class="qt ' + t + (i === cur ? ' cur' : '') + '" data-go="' + q.id + '">' + (i + 1) + '</button>'; });
+  p.innerHTML = '<div class="navh"><b>' + n + ' of ' + l.length + ' ' + (s.kind === 'mcq' ? 'answered' : 'sent') + '</b><button class="sec" id="navx">Close</button></div><div class="navl"><span class="qt done">&nbsp;</span> ' + (s.kind === 'mcq' ? 'answered' : 'sent') + ' <span class="qt part">&nbsp;</span> ' + (s.kind === 'mcq' ? '' : 'recorded or typed, not sent ') + '<span class="qt todo">&nbsp;</span> not yet <span class="qt cur">&nbsp;</span> where you are</div><div class="navg">' + h + '</div>';
+  $('#navx').onclick = function () { p.hidden = true; };
+  p.querySelectorAll('[data-go]').forEach(function (b) { b.onclick = function () {
+    var e = document.getElementById('c-' + b.dataset.go); p.hidden = true; if (e) e.scrollIntoView({ block: 'start' }); }; });
 }
 function updTimer(s) {
   var e = $('#tm'); if (!e) return;
@@ -244,6 +267,7 @@ function renderSection(app) {
   app.innerHTML = h;
   $('#back').onclick = function () { view = 'hub'; render(); };
   var bt = $('#backtop'); if (bt) bt.onclick = function () { view = 'hub'; render(); };
+  var pb = $('#prog'); if (pb) pb.onclick = function () { var p = $('#navp'); p.hidden = !p.hidden; renderNav(s); };
 
   if (s.kind === 'mcq') wireMcq(s, locked); else wireWritten(s, locked);
   updTimer(s); if (!locked) tick = setInterval(function () { updTimer(s); progress(s); }, 1000);
@@ -251,8 +275,8 @@ function renderSection(app) {
 }
 function progress(s) {
   var e = $('#prog'); if (!e) return;
-  if (s.kind === 'mcq') { var n = Object.keys(st.mcq).length; e.textContent = n + '/' + mcqs.length + ' answered'; }
-  else { var d = s.qs.filter(function (q) { return (st.audio[q.id] && st.audio[q.id].up) || (st.typed[q.id] || '').trim().length > 10; }).length; e.textContent = d + '/' + s.qs.length + ' done'; }
+  var l = qList(s), n = 0; l.forEach(function (q) { if (qState(s, q) === 'done') n++; });
+  e.textContent = '\u2630 ' + n + '/' + l.length; renderNav(s);
 }
 function mcqHtml(s, locked) {
   var h = '';
@@ -282,7 +306,7 @@ function wireMcq(s, locked) {
 function writtenHtml(s, locked) {
   var h = '<div class="warn">Speak your answer in full, like in an exam: name the drugs, mechanisms, uses, adverse effects and contraindications. Max ' + (MAX_REC / 60) + ' minutes per recording; you can record again, the last recording counts.</div>';
   s.qs.forEach(function (q, i) {
-    h += '<div class="card"><div class="muted">Q' + (i + 1) + ' of ' + s.qs.length + '</div><p><b>' + esc(q.q) + '</b></p>';
+    h += '<div class="card" id="c-' + q.id + '"><div class="muted">Q' + (i + 1) + ' of ' + s.qs.length + '</div><p><b>' + esc(q.q) + '</b></p>';
     (q.imgs || []).forEach(function (src) { h += '<img class="qimg" src="' + src + '" alt="Diagram for the question">'; });
     if (q.tip) h += '<div class="muted">' + esc(q.tip) + '</div>';
     if (locked) {
