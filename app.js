@@ -17,7 +17,7 @@ function written(topic) {
 }
 var SECTIONS = [
   { id: 'S1', title: 'Section 1: MCQs (both chapters)', mins: 60, kind: 'mcq', desc: mcqs.length + ' multiple choice questions, marked automatically.' },
-  { id: 'S2', title: 'Section 2: Anaesthesia, spoken answers', mins: 55, kind: 'w', topic: 'A', desc: 'Speak each answer aloud (about 2 to 4 minutes each). Typed backup is optional.' },
+  { id: 'S2', title: 'Section 2: Anaesthesia, spoken answers', mins: 60, kind: 'w', topic: 'A', desc: 'Speak each answer aloud (about 2 to 4 minutes each). Typed backup is optional.' },
   { id: 'S3', title: 'Section 3: Respiratory, spoken answers', mins: 60, kind: 'w', topic: 'R', desc: 'Speak each answer aloud (about 2 to 4 minutes each). Typed backup is optional.' }
 ];
 SECTIONS.forEach(function (s) { if (s.kind === 'w') s.qs = written(s.topic); });
@@ -61,10 +61,10 @@ function postRetry(obj, tries) {
     return new Promise(function (r) { setTimeout(r, 1500); }).then(function () { return postRetry(obj, tries - 1); });
   });
 }
+function tfmt(s) { var n = s < 0; s = Math.floor(Math.abs(s)); return (n ? '-' : '') + Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
+function totLeft() { return st.gstart ? 3600 - (Date.now() - st.gstart) / 1000 : 3600; }
 function secLeft(s) {
-  var rec_ = st.sec[s.id]; if (!rec_ || !rec_.start) return s.mins * 60;
-  var end = rec_.end || Date.now();
-  return s.mins * 60 - (end - rec_.start) / 1000;
+  return totLeft();
 }
 
 // ---------- marking ----------
@@ -170,7 +170,7 @@ function render() {
 function renderHome(app) {
   var old = load();
   var h = '<h1>Pharmacology test</h1><div class="muted">Anaesthesia (book pp. 205-221) and Respiratory system (pp. 277-291)</div>';
-  h += '<div class="card"><h2>Before you start</h2><ul><li>Three sections, each with its own Start button and timer. You can do them in separate sittings.</li><li>Section 1 is MCQs. Sections 2 and 3 are answered by speaking. Tap Record, speak, tap Stop. It is sent automatically.</li><li>Use a quiet room and allow the microphone when asked. Typing is a backup.</li><li>Nothing here is shared with anyone else. Your attempt has its own private code.</li></ul></div>';
+  h += '<div class="card"><h2>Before you start</h2><ul><li>One test in one sitting. The 60 minute countdown starts only when you press Start test, and runs across all three parts. If it passes zero it keeps counting in red (negative time) and nothing is stopped.</li><li>When you finish all three parts, press Submit entire test on the parts page.</li><li>Section 1 is MCQs. Sections 2 and 3 are answered by speaking. Tap Record, speak, tap Stop. It is sent automatically.</li><li>Use a quiet room and allow the microphone when asked. Typing is a backup.</li><li>Nothing here is shared with anyone else. Your attempt has its own private code.</li></ul></div>';
   h += '<div class="card"><label>Your name<br><input type="text" id="nm" placeholder="Name" autocomplete="off"></label><p><button id="begin">Begin a new attempt</button></p></div>';
   if (old && old.sid) h += '<div class="card"><div class="muted">An earlier attempt on this device: ' + esc(old.name || 'no name') + ', started ' + new Date(old.created).toLocaleString() + '.</div><p><button class="sec" id="resume">Continue that attempt</button></p></div>';
   app.innerHTML = h;
@@ -186,18 +186,29 @@ function secStatus(s) {
 function renderHub(app) {
   var h = '<h1>Pharmacology test</h1><div class="muted">Attempt code <b>' + esc(st.sid) + '</b>' + (st.name ? ' for ' + esc(st.name) : '') + '</div>';
   var pr = micProblem();
-  h += '<div class="card"><h2>Microphone check</h2><div class="muted">' + (pr ? esc(pr) : 'Tap to test that your microphone works before Sections 2 and 3.') + '</div>' + (pr ? '' : '<p><button class="sec" id="mic">Test microphone</button> <span id="micres" class="muted"></span></p>') + '</div>';
+  h += '<div class="card"><h2>Microphone check</h2><div class="muted">' + (pr ? esc(pr) : 'Tap to test that your microphone works before the spoken parts.') + '</div>' + (pr ? '' : '<p><button class="sec" id="mic">Test microphone</button> <span id="micres" class="muted"></span></p>') + '</div>';
+  if (!st.gstart) h += '<div class="card"><h2>Ready?</h2><div class="muted">60 minutes total: ' + mcqs.length + ' MCQs and ' + (SECTIONS[1].qs.length + SECTIONS[2].qs.length) + ' spoken answers. Do the mic check first.</div><p><button class="green" id="gstart">Start test</button></p></div>';
+  else { var tl = totLeft(); h += '<div class="card"><b class="timer' + (tl < 300 ? ' low' : '') + '">Time left: ' + tfmt(tl) + '</b></div>'; }
   SECTIONS.forEach(function (s) {
-    var r = st.sec[s.id] || {};
+    var r = st.sec[s.id] || {}; r = { submitted: r.submitted, start: st.gstart };
     h += '<div class="card"><h2>' + s.title + '</h2><div class="muted">' + s.desc + ' Time: ' + s.mins + ' minutes. ' + (s.kind === 'w' ? s.qs.length + ' questions.' : '') + '</div><p><b>' + secStatus(s) + '</b></p>';
-    if (r.submitted) h += '<button class="sec" data-open="' + s.id + '">View</button>';
+    if (!st.gstart) h += ''; else if (r.submitted) h += '<button class="sec" data-open="' + s.id + '">View</button>';
     else if (r.start) h += '<button data-open="' + s.id + '">Continue</button>';
-    else h += '<button class="green" data-start="' + s.id + '">Start Section ' + s.id.slice(1) + '</button>';
+    else h += '<div class="muted">Opens when you press Start test.</div>';
     h += '</div>';
   });
+  if (st.gstart && SECTIONS.some(function (x) { return !(st.sec[x.id] || {}).submitted; })) h += '<div class="card"><button class="green" id="suball">Submit entire test</button> <div id="subst" class="muted"></div></div>';
   h += '<div class="muted">New attempt on a shared device? <a href="#" id="reset">Start over</a></div>';
   app.innerHTML = h;
   var m = $('#mic'); if (m) m.onclick = micTest;
+  var gs = $('#gstart'); if (gs) gs.onclick = function () {
+    if (!confirm('Start the test? The 60 minute countdown starts now and cannot be paused.')) return;
+    st.gstart = Date.now(); SECTIONS.forEach(function (x) { st.sec[x.id] = { start: st.gstart }; }); save(); renderHub(app); };
+  var sa = $('#suball'); if (sa) sa.onclick = function () {
+    if (!confirm('Submit the entire test? You cannot change answers afterwards.')) return;
+    sa.disabled = true; var chain = Promise.resolve();
+    SECTIONS.forEach(function (x) { chain = chain.then(function () { return (st.sec[x.id] || {}).submitted ? 0 : submitSection(x, 'quiet'); }); });
+    chain.then(function () { var all = SECTIONS.every(function (x) { return (st.sec[x.id] || {}).submitted; }); if (all) alert('Whole test submitted and received.'); else { sa.disabled = false; var e = $('#subst'); if (e) e.innerHTML = '<span class="bad-t">Some parts did not send. Check your internet and tap Submit entire test again.</span>'; } view = 'hub'; render(); }); };
   app.querySelectorAll('[data-start]').forEach(function (b) { b.onclick = function () {
     var s = SECTIONS.filter(function (x) { return x.id === b.dataset.start; })[0];
     if (!confirm('Start ' + s.title + '? The ' + s.mins + ' minute timer starts now.')) return;
@@ -217,18 +228,18 @@ function topBar(s) {
 }
 function updTimer(s) {
   var e = $('#tm'); if (!e) return;
-  var left = secLeft(s); e.textContent = fmt(left); e.className = 'timer' + (left < 300 ? ' low' : '');
-  if (left <= 0 && !(st.sec[s.id] || {}).submitted) { clearInterval(tick); alert('Time is up. Your answers will now be sent.'); submitSection(s, true); }
+  var left = secLeft(s); e.textContent = tfmt(left); e.className = 'timer' + (left < 300 ? ' low' : '');
+  
 }
 function renderSection(app) {
   var s = cur, r = st.sec[s.id] || {}, locked = !!r.submitted;
   var h = topBar(s) + '<h1>' + s.title + '</h1>';
   if (s.kind === 'mcq') h += mcqHtml(s, locked); else h += writtenHtml(s, locked);
-  if (!locked) h += '<div class="card"><button class="green" id="sub">Submit this section</button> <div id="subst" class="muted"></div></div>';
+  if (!locked) h += '<div class="muted">Submit everything together from the parts page.</div>';
   h += '<p><button class="sec" id="back">Back to sections</button></p>';
   app.innerHTML = h;
   $('#back').onclick = function () { view = 'hub'; render(); };
-  if (!locked) { $('#sub').onclick = function () { if (confirm('Submit this section? You cannot change answers afterwards.')) submitSection(s, false); }; }
+
   if (s.kind === 'mcq') wireMcq(s, locked); else wireWritten(s, locked);
   updTimer(s); if (!locked) tick = setInterval(function () { updTimer(s); progress(s); }, 1000);
   progress(s);
@@ -313,19 +324,22 @@ function buildResults(s) {
 function submitSection(s, auto) {
   var st_ = $('#subst'); if (st_) st_.textContent = 'Sending...';
   if (rec) stopRec();
+  var quiet = auto === 'quiet';
+  return (function () {
   var pend = Object.keys(st.audio).filter(function (k) { return !st.audio[k].up && blobs[k]; });
-  Promise.all(pend.map(uploadAudio)).then(function () {
+  return Promise.all(pend.map(uploadAudio)).then(function () {
     var res = buildResults(s);
     return postRetry({ sid: st.sid, qid: 'results-' + s.id, kind: 'answer', payload: res, name: st.name }).then(function () { return res; });
   }).then(function (res) {
     st.sec[s.id].submitted = true; st.sec[s.id].end = Date.now(); save();
     var left = s.kind === 'w' ? s.qs.filter(function (q) { return !(st.audio[q.id] && st.audio[q.id].up); }).length : 0;
     var msg = s.id + ' submitted and received.' + (res.score != null ? ' Score: ' + res.score + '/' + res.total + ' (' + res.pct + '%).' : '') + (left ? ' ' + left + ' question(s) had no recording.' : '');
-    alert(msg); view = 'sec'; cur = s; render(); window.scrollTo(0, 0);
+    if (!quiet) { alert(msg); view = 'sec'; cur = s; render(); window.scrollTo(0, 0); }
   }).catch(function () {
     var e = $('#subst'); if (e) e.innerHTML = '<span class="bad-t">Could not send. Check your internet and tap Submit again. Your answers are still on this page.</span>';
-    if (auto) alert('Could not send. Check your internet and tap Submit.');
+    if (auto && !quiet) alert('Could not send. Check your internet and tap Submit.');
   });
+  })();
 }
 
 window.addEventListener('beforeunload', function (e) { if (rec) { e.preventDefault(); e.returnValue = ''; } });
