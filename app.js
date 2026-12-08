@@ -110,6 +110,7 @@ function startRec(s, q) {
       var type = (mr.mimeType || pm.mime || 'audio/webm').split(';')[0];
       var ext = /mp4|m4a|aac/.test(type) ? 'm4a' : /ogg/.test(type) ? 'ogg' : /wav/.test(type) ? 'wav' : 'webm';
       var blob = new Blob(chunks, { type: type });
+      if (!blob.size) { rec = null; renderRecBox(s, q); setStatus(q.id, '<span class="bad-t">Nothing was recorded. Check the microphone and try again.</span>'); return; }
       var a = st.audio[q.id] || { n: 0 }; a.n = (a.n || 0) + 1; a.secs = secs; a.mime = type; a.up = false; a.size = blob.size;
       st.audio[q.id] = a; save();
       var name = a.n === 1 ? q.id : q.id + '_r' + a.n;
