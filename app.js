@@ -1,0 +1,333 @@
+(function () {
+'use strict';
+var RECEIVER = 'https://script.google.com/macros/s/AKfycbyQYA1efSxQEuoLW81J7blYCU6RHRnlnGDs9UKIErHOnGSs-YLfQSJbhTV4JzRhyJYe/exec';
+var LS = 'pt2_state_v1';
+var MAX_REC = 240; // seconds per spoken answer
+var P = [2,0,3,1,1,3,0,2,0,1,2,3,3,2,1,0];
+
+// ---------- data ----------
+var mcqs = window.MCQ.map(function (r, i) {
+  var opts = r[5].slice(0, 1), rest = r[5].slice(1), pos = P[i % 16];
+  var arr = rest.slice(); arr.splice(pos, 0, r[5][0]);
+  return { id: r[0], topic: r[1], q: r[4], o: arr, ci: pos, x: r[6], img: r[7] || '', pages: r[3] };
+});
+var short = window.SHORTQ, long_ = window.LONGQ;
+function written(topic) {
+  return short.filter(function (q) { return q.topic === topic; }).concat(long_.filter(function (q) { return q.topic === topic; }));
+}
+var SECTIONS = [
+  { id: 'S1', title: 'Section 1: MCQs (both chapters)', mins: 60, kind: 'mcq', desc: mcqs.length + ' multiple choice questions, marked automatically.' },
+  { id: 'S2', title: 'Section 2: Anaesthesia, spoken answers', mins: 55, kind: 'w', topic: 'A', desc: 'Speak each answer aloud (about 2 to 4 minutes each). Typed backup is optional.' },
+  { id: 'S3', title: 'Section 3: Respiratory, spoken answers', mins: 60, kind: 'w', topic: 'R', desc: 'Speak each answer aloud (about 2 to 4 minutes each). Typed backup is optional.' }
+];
+SECTIONS.forEach(function (s) { if (s.kind === 'w') s.qs = written(s.topic); });
+
+// ---------- state ----------
+var st = null, view = 'home', cur = null, tick = null;
+var blobs = {}; // qid -> {blob, mime, ext, n}
+var rec = null; // active recorder {qid, mr, chunks, stream, t0, timer}
+function load() { try { return JSON.parse(localStorage.getItem(LS) || 'null'); } catch (e) { return null; } }
+function save() { try { localStorage.setItem(LS, JSON.stringify(st)); } catch (e) {} }
+function newSid() {
+  var a = new Uint8Array(6); (window.crypto || window.msCrypto).getRandomValues(a);
+  var h = ''; for (var i = 0; i < a.length; i++) h += ('0' + a[i].toString(16)).slice(-2);
+  var d = new Date(); var pad = function (n) { return ('0' + n).slice(-2); };
+  return d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes()) + '-' + h;
+}
+function freshState(name) {
+  return { sid: newSid(), name: name || '', created: Date.now(), sec: {}, mcq: {}, typed: {}, audio: {}, log: [] };
+}
+
+// ---------- helpers ----------
+function $(s, r) { return (r || document).querySelector(s); }
+function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function fmt(s) { s = Math.max(0, Math.floor(s)); var m = Math.floor(s / 60); return m + ':' + ('0' + (s % 60)).slice(-2); }
+function toB64(blob) {
+  return new Promise(function (res, rej) {
+    var fr = new FileReader();
+    fr.onload = function () { var s = String(fr.result); res(s.slice(s.indexOf(',') + 1)); };
+    fr.onerror = rej; fr.readAsDataURL(blob);
+  });
+}
+function post(obj) {
+  return fetch(RECEIVER, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(obj), redirect: 'follow' })
+    .then(function (r) { return r.json(); })
+    .then(function (j) { if (!j || !j.ok) throw new Error((j && j.error) || 'not ok'); return j; });
+}
+function postRetry(obj, tries) {
+  tries = tries || 3;
+  return post(obj).catch(function (e) {
+    if (tries <= 1) throw e;
+    return new Promise(function (r) { setTimeout(r, 1500); }).then(function () { return postRetry(obj, tries - 1); });
+  });
+}
+function secLeft(s) {
+  var rec_ = st.sec[s.id]; if (!rec_ || !rec_.start) return s.mins * 60;
+  var end = rec_.end || Date.now();
+  return s.mins * 60 - (end - rec_.start) / 1000;
+}
+
+// ---------- marking ----------
+function norm(t) { return ' ' + String(t || '').toLowerCase().replace(/[^a-z0-9.+%\/ -]+/g, ' ').replace(/\s+/g, ' ') + ' '; }
+function markTyped(q, text) {
+  var t = norm(text), hit = 0, rows = [];
+  q.keys.forEach(function (k) {
+    var found = {};
+    k.a.forEach(function (w) { if (t.indexOf(norm(w).trim()) > -1) found[w] = 1; });
+    var n = Object.keys(found).length, need = k.n || 1;
+    var ok = n >= need; if (ok) hit++;
+    rows.push({ l: k.l, ok: ok });
+  });
+  return { hit: hit, need: q.need, total: q.keys.length, rows: rows, pct: Math.min(1, hit / q.need) };
+}
+
+// ---------- recording ----------
+function pickMime() {
+  if (!window.MediaRecorder) return null;
+  var c = [['audio/webm;codecs=opus', 'webm'], ['audio/webm', 'webm'], ['audio/mp4;codecs=mp4a.40.2', 'm4a'], ['audio/mp4', 'm4a'], ['audio/aac', 'aac'], ['audio/ogg;codecs=opus', 'ogg']];
+  for (var i = 0; i < c.length; i++) { try { if (MediaRecorder.isTypeSupported(c[i][0])) return { mime: c[i][0], ext: c[i][1] }; } catch (e) {} }
+  return { mime: '', ext: 'webm' };
+}
+function micProblem() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return 'This browser cannot record audio here. Open the link in Safari (iPhone) or Chrome (Android) and use https. You can type your answer instead.';
+  if (!window.MediaRecorder) return 'This browser has no audio recording support (needs iPhone iOS 14.3 or newer, or a current Chrome). You can type your answer instead.';
+  return '';
+}
+function setStatus(qid, html) { var e = $('#st-' + qid); if (e) e.innerHTML = html; }
+function startRec(s, q) {
+  var pr = micProblem(); if (pr) { setStatus(q.id, '<span class="bad-t">' + esc(pr) + '</span>'); return; }
+  if (rec) { setStatus(q.id, '<span class="bad-t">Stop the other recording first.</span>'); return; }
+  navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } }).then(function (stream) {
+    var pm = pickMime(), opt = { audioBitsPerSecond: 32000 };
+    if (pm.mime) opt.mimeType = pm.mime;
+    var mr; try { mr = new MediaRecorder(stream, opt); } catch (e) { mr = new MediaRecorder(stream); }
+    var chunks = [];
+    mr.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+    mr.onstop = function () {
+      stream.getTracks().forEach(function (t) { t.stop(); });
+      clearInterval(rec.timer);
+      var secs = Math.round((Date.now() - rec.t0) / 1000);
+      var type = (mr.mimeType || pm.mime || 'audio/webm').split(';')[0];
+      var ext = /mp4|m4a|aac/.test(type) ? 'm4a' : /ogg/.test(type) ? 'ogg' : /wav/.test(type) ? 'wav' : 'webm';
+      var blob = new Blob(chunks, { type: type });
+      var a = st.audio[q.id] || { n: 0 }; a.n = (a.n || 0) + 1; a.secs = secs; a.mime = type; a.up = false; a.size = blob.size;
+      st.audio[q.id] = a; save();
+      var name = a.n === 1 ? q.id : q.id + '_r' + a.n;
+      blobs[q.id] = { blob: blob, type: type, ext: ext, name: name };
+      rec = null; renderRecBox(s, q); uploadAudio(q.id);
+    };
+    rec = { qid: q.id, mr: mr, t0: Date.now() };
+    mr.start(1000);
+    rec.timer = setInterval(function () {
+      var e = $('#rt-' + q.id); var sec = (Date.now() - rec.t0) / 1000;
+      if (e) e.textContent = fmt(sec);
+      if (sec >= MAX_REC) stopRec();
+    }, 500);
+    renderRecBox(s, q);
+  }).catch(function (e) {
+    var m = (e && e.name === 'NotAllowedError') ? 'Microphone is blocked. Tap Allow when the browser asks, or enable the microphone for this site in the browser settings, then try again.' :
+      (e && e.name === 'NotFoundError') ? 'No microphone found on this device.' : 'Could not start the microphone: ' + (e && e.name || e);
+    setStatus(q.id, '<span class="bad-t">' + esc(m) + '</span>');
+  });
+}
+function stopRec() { if (rec && rec.mr.state !== 'inactive') rec.mr.stop(); }
+function uploadAudio(qid) {
+  var b = blobs[qid]; if (!b) return Promise.resolve();
+  setStatus(qid, 'Sending your recording...');
+  return toB64(b.blob).then(function (d) {
+    return postRetry({ sid: st.sid, qid: b.name, kind: 'audio', mime: b.type, ext: b.ext, data: d, name: st.name });
+  }).then(function () {
+    st.audio[qid].up = true; save(); setStatus(qid, '<span class="ok-t">Recording sent (' + fmt(st.audio[qid].secs) + ').</span>');
+    renderRecBtns(qid);
+  }).catch(function () {
+    setStatus(qid, '<span class="bad-t">Not sent yet. Check your internet, then tap Send again.</span> <button class="sec" data-act="resend" data-q="' + qid + '">Send again</button>');
+  });
+}
+function renderRecBtns() {}
+function renderRecBox(s, q) {
+  var box = $('#rb-' + q.id); if (!box) return;
+  var a = st.audio[q.id], recording = rec && rec.qid === q.id, h = '';
+  if (recording) {
+    h = '<div class="rec"><span class="dot"></span> Recording <b id="rt-' + q.id + '">0:00</b> <button class="red" data-act="stop">Stop</button></div>';
+  } else {
+    h = '<div class="rec"><button data-act="rec" data-q="' + q.id + '">' + (a ? 'Record again' : 'Record answer') + '</button></div>';
+    if (blobs[q.id]) h += '<audio controls src="' + URL.createObjectURL(blobs[q.id].blob) + '"></audio>';
+  }
+  h += '<div id="st-' + q.id + '" class="muted">' + (a && a.up ? '<span class="ok-t">Recording sent (' + fmt(a.secs) + ').</span>' : '') + '</div>';
+  box.innerHTML = h;
+}
+
+// ---------- views ----------
+function render() {
+  clearInterval(tick);
+  var app = $('#app');
+  if (view === 'home') return renderHome(app);
+  if (view === 'hub') return renderHub(app);
+  if (view === 'sec') return renderSection(app);
+  if (view === 'done') return renderDone(app);
+}
+function renderHome(app) {
+  var old = load();
+  var h = '<h1>Pharmacology test</h1><div class="muted">Anaesthesia (book pp. 205-221) and Respiratory system (pp. 277-291)</div>';
+  h += '<div class="card"><h2>Before you start</h2><ul><li>Three sections, each with its own Start button and timer. You can do them in separate sittings.</li><li>Section 1 is MCQs. Sections 2 and 3 are answered by speaking. Tap Record, speak, tap Stop. It is sent automatically.</li><li>Use a quiet room and allow the microphone when asked. Typing is a backup.</li><li>Nothing here is shared with anyone else. Your attempt has its own private code.</li></ul></div>';
+  h += '<div class="card"><label>Your name<br><input type="text" id="nm" placeholder="Name" autocomplete="off"></label><p><button id="begin">Begin a new attempt</button></p></div>';
+  if (old && old.sid) h += '<div class="card"><div class="muted">An earlier attempt on this device: ' + esc(old.name || 'no name') + ', started ' + new Date(old.created).toLocaleString() + '.</div><p><button class="sec" id="resume">Continue that attempt</button></p></div>';
+  app.innerHTML = h;
+  $('#begin').onclick = function () { st = freshState(($('#nm').value || '').trim()); save(); view = 'hub'; render(); };
+  var r = $('#resume'); if (r) r.onclick = function () { st = old; view = 'hub'; render(); };
+}
+function secStatus(s) {
+  var r = st.sec[s.id];
+  if (!r || !r.start) return 'Not started';
+  if (r.submitted) return 'Submitted';
+  return 'In progress, ' + fmt(secLeft(s)) + ' left';
+}
+function renderHub(app) {
+  var h = '<h1>Pharmacology test</h1><div class="muted">Attempt code <b>' + esc(st.sid) + '</b>' + (st.name ? ' for ' + esc(st.name) : '') + '</div>';
+  var pr = micProblem();
+  h += '<div class="card"><h2>Microphone check</h2><div class="muted">' + (pr ? esc(pr) : 'Tap to test that your microphone works before Sections 2 and 3.') + '</div>' + (pr ? '' : '<p><button class="sec" id="mic">Test microphone</button> <span id="micres" class="muted"></span></p>') + '</div>';
+  SECTIONS.forEach(function (s) {
+    var r = st.sec[s.id] || {};
+    h += '<div class="card"><h2>' + s.title + '</h2><div class="muted">' + s.desc + ' Time: ' + s.mins + ' minutes. ' + (s.kind === 'w' ? s.qs.length + ' questions.' : '') + '</div><p><b>' + secStatus(s) + '</b></p>';
+    if (r.submitted) h += '<button class="sec" data-open="' + s.id + '">View</button>';
+    else if (r.start) h += '<button data-open="' + s.id + '">Continue</button>';
+    else h += '<button class="green" data-start="' + s.id + '">Start Section ' + s.id.slice(1) + '</button>';
+    h += '</div>';
+  });
+  h += '<div class="muted">New attempt on a shared device? <a href="#" id="reset">Start over</a></div>';
+  app.innerHTML = h;
+  var m = $('#mic'); if (m) m.onclick = micTest;
+  app.querySelectorAll('[data-start]').forEach(function (b) { b.onclick = function () {
+    var s = SECTIONS.filter(function (x) { return x.id === b.dataset.start; })[0];
+    if (!confirm('Start ' + s.title + '? The ' + s.mins + ' minute timer starts now.')) return;
+    st.sec[s.id] = { start: Date.now() }; save(); cur = s; view = 'sec'; render(); }; });
+  app.querySelectorAll('[data-open]').forEach(function (b) { b.onclick = function () {
+    cur = SECTIONS.filter(function (x) { return x.id === b.dataset.open; })[0]; view = 'sec'; render(); }; });
+  $('#reset').onclick = function (e) { e.preventDefault(); if (confirm('Leave this attempt and start a new one?')) { localStorage.removeItem(LS); st = null; view = 'home'; render(); } };
+  tick = setInterval(function () { if (view === 'hub') renderHub(app); }, 30000);
+}
+function micTest() {
+  var o = $('#micres'); o.textContent = 'Asking for the microphone...';
+  navigator.mediaDevices.getUserMedia({ audio: true }).then(function (s) { s.getTracks().forEach(function (t) { t.stop(); }); var pm = pickMime(); o.innerHTML = '<span class="ok-t">Microphone works.</span> Format: ' + esc(pm ? (pm.mime || 'default') : 'n/a'); })
+    .catch(function (e) { o.innerHTML = '<span class="bad-t">Blocked or missing (' + esc(e && e.name || e) + '). Allow the microphone in the browser settings for this site.</span>'; });
+}
+function topBar(s) {
+  return '<div class="top"><span>' + s.id + '</span><span class="timer" id="tm"></span><span id="prog" class="muted"></span></div>';
+}
+function updTimer(s) {
+  var e = $('#tm'); if (!e) return;
+  var left = secLeft(s); e.textContent = fmt(left); e.className = 'timer' + (left < 300 ? ' low' : '');
+  if (left <= 0 && !(st.sec[s.id] || {}).submitted) { clearInterval(tick); alert('Time is up. Your answers will now be sent.'); submitSection(s, true); }
+}
+function renderSection(app) {
+  var s = cur, r = st.sec[s.id] || {}, locked = !!r.submitted;
+  var h = topBar(s) + '<h1>' + s.title + '</h1>';
+  if (s.kind === 'mcq') h += mcqHtml(s, locked); else h += writtenHtml(s, locked);
+  if (!locked) h += '<div class="card"><button class="green" id="sub">Submit this section</button> <div id="subst" class="muted"></div></div>';
+  h += '<p><button class="sec" id="back">Back to sections</button></p>';
+  app.innerHTML = h;
+  $('#back').onclick = function () { view = 'hub'; render(); };
+  if (!locked) { $('#sub').onclick = function () { if (confirm('Submit this section? You cannot change answers afterwards.')) submitSection(s, false); }; }
+  if (s.kind === 'mcq') wireMcq(s, locked); else wireWritten(s, locked);
+  updTimer(s); if (!locked) tick = setInterval(function () { updTimer(s); progress(s); }, 1000);
+  progress(s);
+}
+function progress(s) {
+  var e = $('#prog'); if (!e) return;
+  if (s.kind === 'mcq') { var n = Object.keys(st.mcq).length; e.textContent = n + '/' + mcqs.length + ' answered'; }
+  else { var d = s.qs.filter(function (q) { return (st.audio[q.id] && st.audio[q.id].up) || (st.typed[q.id] || '').trim().length > 10; }).length; e.textContent = d + '/' + s.qs.length + ' done'; }
+}
+function mcqHtml(s, locked) {
+  var h = '';
+  mcqs.forEach(function (q, i) {
+    h += '<div class="card" id="c-' + q.id + '"><div class="muted">Q' + (i + 1) + ' of ' + mcqs.length + '</div><p><b>' + esc(q.q) + '</b></p>';
+    if (q.img) h += '<img class="qimg" src="' + q.img + '" alt="Diagram for the question">';
+    q.o.forEach(function (o, j) {
+      var sel = st.mcq[q.id] === j, cls = 'opt' + (sel ? ' sel' : '');
+      if (locked) { if (j === q.ci) cls = 'opt ok'; else if (sel) cls = 'opt bad'; }
+      h += '<label class="' + cls + '"><input type="radio" name="' + q.id + '" value="' + j + '"' + (sel ? ' checked' : '') + (locked ? ' disabled' : '') + '><span>' + 'ABCD'[j] + '. ' + esc(o) + '</span></label>';
+    });
+    if (locked) h += '<div class="muted"><b>' + (st.mcq[q.id] === q.ci ? '<span class="ok-t">Correct.</span>' : '<span class="bad-t">' + (st.mcq[q.id] == null ? 'Not answered.' : 'Wrong.') + '</span>') + '</b> ' + esc(q.x) + ' <i>(book p. ' + q.pages.join(', ') + ')</i></div>';
+    h += '</div>';
+  });
+  return h;
+}
+function wireMcq(s, locked) {
+  if (locked) return;
+  document.querySelectorAll('.opt input').forEach(function (inp) {
+    inp.onchange = function () {
+      st.mcq[inp.name] = +inp.value; save(); progress(s);
+      var card = inp.closest('.card'); card.querySelectorAll('.opt').forEach(function (l) { l.classList.remove('sel'); });
+      inp.closest('.opt').classList.add('sel');
+    };
+  });
+}
+function writtenHtml(s, locked) {
+  var h = '<div class="warn">Speak your answer in full, like in an exam: name the drugs, mechanisms, uses, adverse effects and contraindications. Max ' + (MAX_REC / 60) + ' minutes per recording; you can record again, the last recording counts.</div>';
+  s.qs.forEach(function (q, i) {
+    h += '<div class="card"><div class="muted">Q' + (i + 1) + ' of ' + s.qs.length + '</div><p><b>' + esc(q.q) + '</b></p>';
+    (q.imgs || []).forEach(function (src) { h += '<img class="qimg" src="' + src + '" alt="Diagram for the question">'; });
+    if (q.tip) h += '<div class="muted">' + esc(q.tip) + '</div>';
+    if (locked) {
+      var a = st.audio[q.id]; h += '<div class="muted">' + (a && a.up ? '<span class="ok-t">Recording sent (' + fmt(a.secs) + ').</span>' : 'No recording sent.') + '</div>';
+      var t = st.typed[q.id]; if (t) { var m = markTyped(q, t); h += '<p class="muted">Typed answer: ' + esc(t) + '</p><div class="muted">Keyword check on the typed text: ' + m.hit + ' of ' + m.need + ' needed points.</div>'; }
+      h += '<details><summary>Model answer</summary><ul class="keys">' + q.keys.map(function (k) { return '<li>' + esc(k.l) + '</li>'; }).join('') + '</ul></details>';
+    } else {
+      h += '<div id="rb-' + q.id + '"></div><details><summary class="muted">Typed backup (optional)</summary><textarea data-t="' + q.id + '" placeholder="Type your answer here if you cannot record">' + esc(st.typed[q.id] || '') + '</textarea></details>';
+    }
+    h += '</div>';
+  });
+  return h;
+}
+function wireWritten(s, locked) {
+  if (locked) return;
+  s.qs.forEach(function (q) { renderRecBox(s, q); });
+  document.querySelectorAll('textarea[data-t]').forEach(function (t) { t.oninput = function () { st.typed[t.dataset.t] = t.value; save(); progress(s); }; });
+  $('#app').onclick = function (e) {
+    var b = e.target.closest('button[data-act]'); if (!b) return;
+    var act = b.dataset.act, q = s.qs.filter(function (x) { return x.id === b.dataset.q; })[0];
+    if (act === 'rec') startRec(s, q);
+    else if (act === 'stop') stopRec();
+    else if (act === 'resend') uploadAudio(b.dataset.q);
+  };
+}
+function buildResults(s) {
+  var out = { sid: st.sid, name: st.name, section: s.id, submitted_at: new Date().toISOString(), started_at: new Date((st.sec[s.id] || {}).start || 0).toISOString(), ua: navigator.userAgent };
+  if (s.kind === 'mcq') {
+    var score = 0, rows = {};
+    mcqs.forEach(function (q) {
+      var sel = st.mcq[q.id], ok = sel === q.ci; if (ok) score++;
+      rows[q.id] = { chosen: sel == null ? null : 'ABCD'[sel] + '. ' + q.o[sel], correct: 'ABCD'[q.ci] + '. ' + q.o[q.ci], ok: ok };
+    });
+    out.score = score; out.total = mcqs.length; out.pct = Math.round(100 * score / mcqs.length); out.answers = rows;
+  } else {
+    out.answers = {};
+    s.qs.forEach(function (q) {
+      var a = st.audio[q.id], t = st.typed[q.id] || '';
+      out.answers[q.id] = { audio_files: a ? a.n : 0, audio_last_file: a ? (a.n === 1 ? q.id : q.id + '_r' + a.n) : null, audio_secs: a ? a.secs : 0, audio_sent: !!(a && a.up), mime: a ? a.mime : null, typed: t, typed_check: t ? markTyped(q, t) : null };
+    });
+  }
+  return out;
+}
+function submitSection(s, auto) {
+  var st_ = $('#subst'); if (st_) st_.textContent = 'Sending...';
+  if (rec) stopRec();
+  var pend = Object.keys(st.audio).filter(function (k) { return !st.audio[k].up && blobs[k]; });
+  Promise.all(pend.map(uploadAudio)).then(function () {
+    var res = buildResults(s);
+    return postRetry({ sid: st.sid, qid: 'results-' + s.id, kind: 'answer', payload: res, name: st.name }).then(function () { return res; });
+  }).then(function (res) {
+    st.sec[s.id].submitted = true; st.sec[s.id].end = Date.now(); save();
+    var left = s.kind === 'w' ? s.qs.filter(function (q) { return !(st.audio[q.id] && st.audio[q.id].up); }).length : 0;
+    var msg = s.id + ' submitted and received.' + (res.score != null ? ' Score: ' + res.score + '/' + res.total + ' (' + res.pct + '%).' : '') + (left ? ' ' + left + ' question(s) had no recording.' : '');
+    alert(msg); view = 'sec'; cur = s; render(); window.scrollTo(0, 0);
+  }).catch(function () {
+    var e = $('#subst'); if (e) e.innerHTML = '<span class="bad-t">Could not send. Check your internet and tap Submit again. Your answers are still on this page.</span>';
+    if (auto) alert('Could not send. Check your internet and tap Submit.');
+  });
+}
+
+window.addEventListener('beforeunload', function (e) { if (rec) { e.preventDefault(); e.returnValue = ''; } });
+render();
+window.__pt = { mcqs: mcqs, SECTIONS: SECTIONS };
+})();

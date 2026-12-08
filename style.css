@@ -1,0 +1,25 @@
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.45 -apple-system,system-ui,Segoe UI,Roboto,sans-serif;background:#f6f7f9;color:#1b1f24}
+#app{max-width:760px;margin:0 auto;padding:12px 14px 80px}
+h1{font-size:22px;margin:14px 0 6px}h2{font-size:18px;margin:0 0 8px}
+.card{background:#fff;border:1px solid #e1e4e8;border-radius:12px;padding:14px;margin:12px 0}
+.muted{color:#5c6670;font-size:14px}
+button{font:inherit;border:0;border-radius:10px;padding:12px 16px;background:#1f6feb;color:#fff;font-weight:600;cursor:pointer;min-height:44px}
+button.sec{background:#e8ebef;color:#1b1f24}button.red{background:#d1242f}button.green{background:#1a7f37}
+button:disabled{opacity:.5}
+input[type=text],textarea{width:100%;font:inherit;padding:10px;border:1px solid #c9ced4;border-radius:10px}
+textarea{min-height:90px}
+.top{position:sticky;top:0;background:#fffe;backdrop-filter:blur(6px);border-bottom:1px solid #e1e4e8;padding:8px 14px;margin:0 -14px;display:flex;justify-content:space-between;align-items:center;z-index:5;font-weight:600}
+.timer{font-variant-numeric:tabular-nums;font-size:20px}.timer.low{color:#d1242f}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid #d0d7de;border-radius:10px;margin:6px 0;cursor:pointer}
+.opt.sel{border-color:#1f6feb;background:#eaf2ff}.opt.ok{border-color:#1a7f37;background:#e6f6ea}.opt.bad{border-color:#d1242f;background:#fdeaea}
+.opt input{margin-top:4px;transform:scale(1.2)}
+.qimg{max-width:100%;border:1px solid #e1e4e8;border-radius:8px;margin:6px 0}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:#eef1f5;margin-right:4px}
+.ok-t{color:#1a7f37}.bad-t{color:#d1242f}
+.rec{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.dot{width:10px;height:10px;border-radius:50%;background:#d1242f;display:inline-block;animation:b 1s infinite}
+@keyframes b{50%{opacity:.2}}
+.keys li{margin:2px 0}
+audio{width:100%;margin-top:6px}
+.warn{background:#fff8e6;border:1px solid #f0d58a;border-radius:10px;padding:10px;font-size:14px}
