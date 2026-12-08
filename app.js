@@ -106,7 +106,7 @@ function startRec(s, q) {
     mr.onstop = function () {
       stream.getTracks().forEach(function (t) { t.stop(); });
       clearInterval(rec.timer);
-      var secs = Math.round((Date.now() - rec.t0) / 1000);
+      var secs = Math.round(recElapsed());
       var type = (mr.mimeType || pm.mime || 'audio/webm').split(';')[0];
       var ext = /mp4|m4a|aac/.test(type) ? 'm4a' : /ogg/.test(type) ? 'ogg' : /wav/.test(type) ? 'wav' : 'webm';
       var blob = new Blob(chunks, { type: type });
@@ -115,12 +115,12 @@ function startRec(s, q) {
       st.audio[q.id] = a; save();
       var name = a.n === 1 ? q.id : q.id + '_r' + a.n;
       blobs[q.id] = { blob: blob, type: type, ext: ext, name: name };
-      rec = null; renderRecBox(s, q); uploadAudio(q.id);
+      rec = null; renderRecBox(s, q);
     };
-    rec = { qid: q.id, mr: mr, t0: Date.now() };
+    rec = { qid: q.id, mr: mr, t0: Date.now(), acc: 0, seg: Date.now(), paused: false };
     mr.start(1000);
     rec.timer = setInterval(function () {
-      var e = $('#rt-' + q.id); var sec = (Date.now() - rec.t0) / 1000;
+      var e = $('#rt-' + q.id); var sec = recElapsed();
       if (e) e.textContent = fmt(sec);
       if (sec >= MAX_REC) stopRec();
     }, 500);
@@ -131,6 +131,9 @@ function startRec(s, q) {
     setStatus(q.id, '<span class="bad-t">' + esc(m) + '</span>');
   });
 }
+function recElapsed() { return rec ? rec.acc + (rec.paused ? 0 : (Date.now() - rec.seg) / 1000) : 0; }
+function pauseRec(s, q) { if (rec && rec.mr.state === 'recording') { rec.mr.pause(); rec.acc += (Date.now() - rec.seg) / 1000; rec.paused = true; renderRecBox(s, q); } }
+function resumeRec(s, q) { if (rec && rec.mr.state === 'paused') { rec.mr.resume(); rec.seg = Date.now(); rec.paused = false; renderRecBox(s, q); } }
 function stopRec() { if (rec && rec.mr.state !== 'inactive') rec.mr.stop(); }
 function uploadAudio(qid) {
   var b = blobs[qid]; if (!b) return Promise.resolve();
@@ -149,9 +152,10 @@ function renderRecBox(s, q) {
   var box = $('#rb-' + q.id); if (!box) return;
   var a = st.audio[q.id], recording = rec && rec.qid === q.id, h = '';
   if (recording) {
-    h = '<div class="rec"><span class="dot"></span> Recording <b id="rt-' + q.id + '">0:00</b> <button class="red" data-act="stop">Stop</button></div>';
+    h = '<div class="rec">' + (rec.paused ? '<b>Paused</b> ' : '<span class="dot"></span> Recording ') + '<b id="rt-' + q.id + '">' + fmt(recElapsed()) + '</b> ' + (rec.paused ? '<button data-act="resume" data-q="' + q.id + '">Resume</button>' : '<button class="sec" data-act="pause" data-q="' + q.id + '">Pause</button>') + ' <button class="red" data-act="stop">Finish recording</button></div>';
   } else {
-    h = '<div class="rec"><button data-act="rec" data-q="' + q.id + '">' + (a ? 'Record again' : 'Record answer') + '</button></div>';
+    h = '<div class="rec"><button data-act="rec" data-q="' + q.id + '">' + (a ? 'Re-record' : 'Start recording') + '</button></div>';
+    if (blobs[q.id] && !(a && a.up)) h += '<div class="rec"><button class="green" data-act="send" data-q="' + q.id + '">Send this answer</button></div><div class="muted">Play it back below. Tap Send to submit this recording, or Re-record.</div>';
     if (blobs[q.id]) h += '<audio controls src="' + URL.createObjectURL(blobs[q.id].blob) + '"></audio>';
   }
   h += '<div id="st-' + q.id + '" class="muted">' + (a && a.up ? '<span class="ok-t">Recording sent (' + fmt(a.secs) + ').</span>' : '') + '</div>';
@@ -300,6 +304,9 @@ function wireWritten(s, locked) {
     var act = b.dataset.act, q = s.qs.filter(function (x) { return x.id === b.dataset.q; })[0];
     if (act === 'rec') startRec(s, q);
     else if (act === 'stop') stopRec();
+    else if (act === 'pause') pauseRec(s, q);
+    else if (act === 'resume') resumeRec(s, q);
+    else if (act === 'send') uploadAudio(q.id);
     else if (act === 'resend') uploadAudio(b.dataset.q);
   };
 }
