@@ -1,7 +1,7 @@
 // New written/spoken questions (long, exam style). keys: marking points with accepted words (for typed answers). need = points required for full marks.
 window.LONGQ = [
 {id:'l1',topic:'A',lv:'Hard',pages:[208,209],pts:4,need:8,
- q:'Describe the techniques of local anaesthesia (topical, infiltration, nerve block, intravenous regional anaesthesia). For each give the drugs, how it is done, and one advantage or disadvantage.',
+ q:"Describe the four techniques of local anaesthesia. For each of (a) topical, (b) infiltration, (c) nerve block and (d) intravenous regional anaesthesia, state one drug used, how it is given, and one advantage or disadvantage.",
  keys:[
  {l:'Topical: tetracaine, lignocaine, cocaine; on mucous membranes',a:['topical','mucous','tetracaine','cocaine']},
  {l:'Topical drawback: fast absorption into blood, systemic effects',a:['systemic','absorb','blood']},
@@ -16,7 +16,7 @@ window.LONGQ = [
  {l:'IVRA disadvantages: systemic toxicity, pain, ischaemia, damage',a:['toxicity','pain','ischaemia','ischemia']}],
  model:'Topical: tetracaine, lignocaine, cocaine on mucous membranes; fast systemic absorption. Infiltration: lignocaine, procaine, bupivacaine s.c. around the site for minor surgery; adrenaline doubles duration; large doses needed. Nerve block: around nerves or plexuses, large/ischaemic/necrotic/encapsulated targets, risk of irreversible nerve damage. IVRA (Bier\'s block): double-cuff tourniquet, DOC prilocaine, avoid in sickle cell; systemic toxicity, pain, ischaemia, damage.'},
 {id:'l2',topic:'A',lv:'Hard',pages:[210,211],pts:4,need:8,
- q:'Spinal anaesthesia: site and technique, drugs and strengths, maximum lignocaine dose, complications and contraindications.',
+ q:"Describe spinal anaesthesia. Say: (a) where and how the drug is injected, (b) which drugs and strengths are used, (c) the maximum safe dose of lignocaine with and without adrenaline, (d) two complications, and (e) two contraindications (one absolute, one relative).",
  keys:[
  {l:'Injected into lumbar CSF (subarachnoid), L2-3 in adults, L4-5 in children',a:['csf','subarachnoid','l2','l 2','l4','l 4']},
  {l:'Drugs: lignocaine, procaine, bupivacaine',a:['lignocaine','procaine','bupivacaine','lidocaine']},
@@ -29,7 +29,7 @@ window.LONGQ = [
  {l:'Relative: aortic or mitral stenosis, recent MI or heart block, spinal deformity, psychiatric or CNS disease',a:['aortic','mitral','deformity','psychiatric','heart block','mi']}],
  model:'CSF at L2-3 (adults) or L4-5 (children). Lignocaine 5% in 7.5% dextrose, bupivacaine 0.5% in 8% dextrose, procaine. Max lignocaine 7 (with adrenaline), 4.5 (without), 4 (IVRA) mg/kg. Hypotension commonest intra-op; PDPH commonest post-op; urinary retention, cranial nerve palsy, meningitis, arachnoiditis, paraplegia, cauda equina. Absolute CI: raised ICT, uncooperative, shock, bleeding disorders, anticoagulants, local infection, septicaemia. Relative: aortic/mitral stenosis, recent MI/heart block, spinal deformity, psychiatric/CNS disorders.'},
 {id:'l3',topic:'A',lv:'Hard',pages:[213,214,215,216],pts:4,need:8,
- q:'Inhalational general anaesthetics: classify them, explain MAC and the blood:gas partition coefficient, and compare halothane, isoflurane, desflurane, sevoflurane and nitrous oxide (onset, smoothness, effect on HR and BP).',
+ q:"Describe the inhalational general anaesthetics. Say: (a) how they are classified, with examples, (b) what MAC means, (c) what the blood:gas partition coefficient means for induction and recovery, and (d) compare halothane, isoflurane, desflurane, sevoflurane and nitrous oxide for onset, smoothness and effect on heart rate and blood pressure.",
  keys:[
  {l:'Gas: nitrous oxide. Volatile liquids: ether, halothane, isoflurane, desflurane, sevoflurane',a:['nitrous','volatile','halothane','isoflurane','desflurane','sevoflurane','ether']},
  {l:'Given from cylinders / through Boyle\'s machine',a:['boyle','cylinder']},
@@ -43,7 +43,7 @@ window.LONGQ = [
  {l:'Nitrous oxide: MAC 104, blood:gas 0.47, fast, weak, no CV change, not for induction',a:['104','0.47','weak','not for induction','no cardiovascular']}],
  model:'Gas N2O; volatile liquids ether, halothane, isoflurane, desflurane, sevoflurane (cylinders, Boyle\'s machine). MAC: 50% do not respond to incision; lower is more potent, more lipid soluble gives lower MAC, additive. High blood:gas means more soluble, slower onset and recovery. Halothane 0.74/2.3 smooth, HR and BP down; isoflurane 1.15/1.4 slightly irritable, BP down, reflex HR up; desflurane 6.0/0.42 fastest, irritable; sevoflurane 2.05/0.69 fast, very smooth; N2O 104/0.47 fast, weak, no CV change, not for induction.'},
 {id:'l4',topic:'A',lv:'Hard',pages:[216,217,218],pts:4,need:9,
- q:'Intravenous anaesthetics: for thiopentone, propofol, etomidate, ketamine, midazolam and fentanyl give the class, main use and key adverse effects or cautions.',
+ q:"Describe the intravenous anaesthetics and related drugs. For each of thiopentone, propofol, etomidate, ketamine, midazolam and fentanyl, state the class, its main use in anaesthesia, and one important adverse effect or caution.",
  keys:[
  {l:'Thiopentone: ultra-short barbiturate, anticonvulsant, DOC for cerebral protection',a:['barbiturate','anticonvulsant','cerebral']},
  {l:'Thiopentone: vasodilatation, CV and respiratory depression, bronchoconstriction',a:['vasodilat','respiratory depression','bronchocons']},
@@ -56,7 +56,7 @@ window.LONGQ = [
  {l:'Fentanyl: opioid, induction and maintenance, respiratory depression reversed by naloxone',a:['fentanyl','opioid','naloxone']}],
  model:'Thiopentone: ultra-short barbiturate, anticonvulsant, DOC cerebral protection; vasodilatation, CV/respiratory depression, bronchoconstriction; intra-arterial gangrene; contraindicated in acute intermittent porphyria. Propofol: antiemetic, hypotension. Etomidate: minimal CV effect, pain on injection, myoclonus, vomiting, no analgesia. Ketamine: dissociative NMDA antagonist, analgesic, emergence delirium, raises HR/BP/ICP, bronchodilator. Midazolam: sedation, anterograde amnesia, reversed by flumazenil. Fentanyl: opioid, respiratory depression, naloxone.'},
 {id:'l5',topic:'A',lv:'Hard',pages:[219,220],pts:4,need:8,
- q:'Skeletal muscle relaxants: describe the nicotinic receptor, then compare non-depolarising and depolarising blockers (mechanism, onset, reversal, adverse effects). Name the directly acting relaxant.',
+ q:"Describe skeletal muscle relaxants. Say: (a) how the nicotinic receptor at the neuromuscular junction works, (b) compare non-depolarising blockers (for example tubocurarine) with depolarising blockers (succinylcholine) for mechanism, onset, reversal and adverse effects, and (c) name the drug that relaxes muscle by acting directly on the muscle.",
  keys:[
  {l:'Nicotinic receptor: 5 subunits; 2 ACh bind the 2 alpha subunits; Na+ channel opens',a:['5 subunit','five','alpha','two ach','2 ach','sodium','na']},
  {l:'Non-depolarising: competitive nicotinic antagonists',a:['competitive','antagonist']},
@@ -69,7 +69,7 @@ window.LONGQ = [
  {l:'Directly acting: dantrolene (and quinine); benzodiazepines act through GABA-A',a:['dantrolene','quinine','gaba']}],
  model:'Nicotinic receptor: 5 subunits, 2 ACh on the 2 alpha subunits open the Na+ channel. Non-depolarising: competitive antagonists, rocuronium fastest, reversed by AChE inhibitors, progressive paralysis, no cardiac, smooth muscle or CNS effect. Depolarising: succinylcholine, ACh analogue, shortest/fastest, fasciculations then flaccid paralysis not reversed by neostigmine (phase I), phase II on prolonged use, hyperkalaemia, contraindicated in nerve disease. Direct: dantrolene, quinine. Benzodiazepines via GABA-A.'},
 {id:'l6',topic:'R',lv:'Hard',pages:[278,279,280],pts:4,need:8,
- q:'Classify drugs used for cough with examples. Explain which cough should and should not be suppressed, and describe potassium iodide and bromhexine.',
+ q:"Describe the drugs used for cough. Say: (a) classify them with one example in each group, (b) which type of cough should be suppressed and which should not, and why, and (c) the mechanism, use and adverse effects of potassium iodide and of bromhexine.",
  keys:[
  {l:'Cough is a protective reflex; suppress dry cough, not productive cough',a:['protective','dry','productive']},
  {l:'Pharyngeal demulcents: lozenges, syrups, glycerine, liquorice',a:['demulcent','lozenge','glycerine','liquorice']},
@@ -82,7 +82,7 @@ window.LONGQ = [
  {l:'Bromhexine: depolymerises mucopolysaccharides; ambroxol is its metabolite',a:['depolymeri','mucopolysaccharide','metabolite']}],
  model:'See key. Demulcents; expectorants (secretion enhancers and mucolytics); antitussives (opioid, nonopioid, antihistaminic, prenoxdiazine); adjuvant bronchodilators. Dry cough suppressed with codeine, pholcodine, noscapine, dextromethorphan. Productive cough not suppressed; use KI, bromhexine, ambroxol.'},
 {id:'l7',topic:'R',lv:'Hard',pages:[280],pts:4,need:8,
- q:'Give the treatment of cough according to its cause: infection, smoking, TB, asthma, pulmonary eosinophilia, sinusitis, allergic rhinitis, GERD, ACE-inhibitor, post-viral.',
+ q:"Give the treatment of cough according to its cause. For each of these causes, name the correct treatment: (a) infection, (b) smoking, (c) tuberculosis, (d) asthma, (e) pulmonary eosinophilia, (f) sinusitis, (g) allergic rhinitis, (h) GERD, (i) ACE-inhibitor cough, (j) post-viral cough.",
  keys:[
  {l:'Infection: appropriate antibiotics',a:['antibiotic']},
  {l:'Smoking or bronchitis: stop smoking, steam inhalation, postural drainage',a:['smoking','steam','postural']},
@@ -96,7 +96,7 @@ window.LONGQ = [
  {l:'Post-viral cough: no treatment, settles by itself',a:['post viral','post-viral','no treatment','itself']}],
  model:'Infection: antibiotics. Smoking: cessation, steam, postural drainage. TB: antitubercular. Asthma: inhaled beta2 agonists, steroids, ipratropium. Eosinophilia: DEC, inhaled steroids. Sinusitis drip: antibiotic, decongestant, H1 blocker. Allergic rhinitis: avoidance, nasal steroid, H1 blocker. GERD: head elevation, light dinner, H2 blocker, PPI, mosapride. ACE-I: losartan, NSAIDs may reduce. Post-viral: none.'},
 {id:'l8',topic:'R',lv:'Hard',pages:[281,282],pts:4,need:8,
- q:'Bronchial asthma: define it, list the eight approaches to treatment with one drug group for each, and classify the antiasthma drugs with examples.',
+ q:"Describe the treatment of bronchial asthma. Say: (a) what bronchial asthma is, (b) the eight approaches to treating it, with one drug group for each, and (c) a classification of antiasthma drugs with an example of each class.",
  keys:[
  {l:'Bronchial hyperreactivity with inflammation; narrowing, secretion, oedema, mucus plugging',a:['hyperreactiv','inflammation','oedema','edema','narrow']},
  {l:'Only bronchodilators work in the acute attack',a:['bronchodilator','acute']},
@@ -110,7 +110,7 @@ window.LONGQ = [
  {l:'Antihistamines antagonise released mediators; antigen-antibody reaction prevention',a:['antihistamine','antigen']}],
  model:'Asthma: bronchial hyperreactivity with inflammation. Eight approaches: prevent antigen-antibody reaction; neutralise IgE (omalizumab); suppress inflammation (corticosteroids); prevent mediator release (mast cell stabilisers); antagonise mediators (antihistamines, LT antagonists); block constrictor transmitter (anticholinergics); mimic dilator transmitter (beta2 agonists); direct bronchodilators (methylxanthines).'},
 {id:'l9',topic:'R',lv:'Hard',pages:[283,284,285],pts:4,need:8,
- q:'Beta2 agonists and anticholinergics in asthma: mechanism, classification with examples, uses, adverse effects, and why anticholinergics are chosen in some patients.',
+ q:"Describe beta2 agonists and inhaled anticholinergics in asthma. Say: (a) the mechanism of action of each, (b) classify beta2 agonists into short-acting and long-acting with examples, (c) their uses and adverse effects, and (d) in which patients anticholinergics are preferred.",
  keys:[
  {l:'Beta2 stimulation raises cAMP and relaxes bronchial muscle',a:['camp','beta2','beta 2','relax']},
  {l:'Also reduce mast cell mediator release, microvascular leakage; increase mucociliary transport',a:['mast','leakage','mucociliary']},
@@ -123,7 +123,7 @@ window.LONGQ = [
  {l:'Ipratropium, tiotropium, umeclidinium inhaled only; tiotropium and umeclidinium longer acting',a:['tiotropium','umeclidinium','ipratropium']}],
  model:'See key.'},
 {id:'l10',topic:'R',lv:'Hard',pages:[285,286],pts:4,need:8,
- q:'Methylxanthines: mechanism, compounds, caffeine versus theophylline, routes, adverse effects, dose adjustment, and extra uses.',
+ q:"Describe theophylline and the other methylxanthines. Say: (a) the mechanism of action in asthma, (b) the compounds (caffeine, theophylline, aminophylline) and one difference between caffeine and theophylline, (c) the routes of administration, (d) two adverse effects, (e) two situations where the dose must be changed (one increase, one decrease), and (f) one use other than asthma.",
  keys:[
  {l:'Caffeine, theophylline, theobromine (theobromine no therapeutic importance)',a:['caffeine','theophylline','theobromine']},
  {l:'Block adenosine receptors and inhibit phosphodiesterase (cAMP)',a:['adenosine','phosphodiesterase','pde']},
@@ -136,7 +136,7 @@ window.LONGQ = [
  {l:'Reduces apnoea episodes in premature infants',a:['apnoea','apnea','premature']}],
  model:'See key.'},
 {id:'l11',topic:'R',lv:'Hard',pages:[287,288,289],pts:4,need:8,
- q:'Omalizumab, sodium cromoglycate, ketotifen, corticosteroids, zileuton, montelukast and zafirlukast: mechanism, use and adverse effects of each.',
+ q:"Describe the other antiasthma drugs. For each of omalizumab, sodium cromoglycate, ketotifen, inhaled corticosteroids, zileuton, and montelukast or zafirlukast, state (a) the mechanism of action, (b) the main use, and (c) one adverse effect or limitation.",
  keys:[
  {l:'Omalizumab: monoclonal antibody neutralising free IgE, s.c., resistant allergic asthma, expensive, no benefit in non-allergic asthma',a:['omalizumab','ige','monoclonal','expensive']},
  {l:'Cromoglycate and nedocromil: prevent mast cell degranulation, inhaled, not bronchodilators, useless in acute attack',a:['degranulation','mast','not a bronchodilator','acute']},
@@ -149,7 +149,7 @@ window.LONGQ = [
  {l:'Mnemonics: ZI-LEUT-ON and ZAFIR-LUK-AST',a:['zi-leut','zafir-luk','mnemonic']}],
  model:'See key.'},
 {id:'l12',topic:'R',lv:'Hard',pages:[290],pts:4,need:6,
- q:'Give the drug of choice for: acute asthma attack, asthma in pregnancy, asthma in labour, asthma in a patient on a beta blocker, prophylaxis, exercise-induced asthma, aspirin-induced asthma. Name the sites of action of ipratropium, theophylline, the lukasts, zileuton and beta agonists.',
+ q:"Answer both parts. Part 1: name the drug of choice for (a) an acute asthma attack, (b) asthma in pregnancy, (c) asthma in labour, (d) asthma in a patient on a beta blocker, (e) prophylaxis, (f) exercise-induced asthma, (g) aspirin-induced asthma. Part 2: say which site each acts on: ipratropium, theophylline, montelukast and zafirlukast, zileuton, and beta2 agonists.",
  keys:[
  {l:'Acute attack: salbutamol',a:['salbutamol']},
  {l:'In pregnancy: salbutamol',a:['pregnan']},
