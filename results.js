@@ -85,11 +85,12 @@ function draw() {
   el.querySelectorAll('[data-g]').forEach(function (b) { b.onclick = function () { var t = $('#rq-' + b.dataset.g); if (t) t.scrollIntoView(); }; });
   el.scrollTop = scrollY; cropWire();
 }
+function rpost(o) { return fetch(RECEIVER, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(o), redirect: 'follow' }); }
 var CC = {}, cq = [], cbusy = 0;
 function cropFill(el, uri) { el.innerHTML = '<img src="' + uri + '" alt="Book page crop">'; }
 function cropGet(name, tries, cb) {
   var st = state(); if (!st) return;
-  fetch(RECEIVER + '?sid=' + encodeURIComponent(st.sid) + '&crop=' + encodeURIComponent(name), { redirect: 'follow' }).then(function (r) { return r.json(); }).then(function (j) {
+  rpost({ kind: 'fetch', sid: st.sid, crop: name }).then(function (r) { return r.json(); }).then(function (j) {
     if (j && j.ok && j.data) { CC[name] = j.data; cb(true); } else throw new Error('x');
   }).catch(function () { if (tries > 0) setTimeout(function () { cropGet(name, tries - 1, cb); }, 1500 + Math.random() * 1500); else cb(false); });
 }
@@ -107,7 +108,7 @@ function cropWire() {
 }
 function poll() {
   var st = state(); if (!st) return;
-  fetch(RECEIVER + '?sid=' + encodeURIComponent(st.sid), { redirect: 'follow' }).then(function (r) { return r.json(); }).then(function (j) {
+  rpost({ kind: 'fetch', sid: st.sid }).then(function (r) { return r.json(); }).then(function (j) {
     if (j && j.ok && j.grading && j.grading.q) { G = j.grading; if (open) draw(); updBar(); if (G.status === 'graded') { clearInterval(timer); timer = null; } }
   }).catch(function () {});
 }
