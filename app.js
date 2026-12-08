@@ -174,7 +174,7 @@ function render() {
 function renderHome(app) {
   var old = load();
   var h = '<h1>Pharmacology test</h1><div class="muted">Anaesthesia (book pp. 205-221) and Respiratory system (pp. 277-291)</div>';
-  h += '<div class="card"><h2>Before you start</h2><ul><li>One test in one sitting. The 60 minute countdown starts only when you press Start test, and runs across all three parts. If it passes zero it keeps counting in red (negative time) and nothing is stopped.</li><li>When you finish all three parts, press Submit entire test on the parts page.</li><li>Section 1 is MCQs. Sections 2 and 3 are answered by speaking. Tap Record, speak, tap Stop. It is sent automatically.</li><li>Use a quiet room and allow the microphone when asked. Typing is a backup.</li><li>Nothing here is shared with anyone else. Your attempt has its own private code.</li></ul></div>';
+  h += '<div class="card"><h2>Before you start</h2><ul><li>One test in one sitting. The 60 minute countdown starts only when you press Start test, and runs across all three parts. If it passes zero it keeps counting in red (negative time) and nothing is stopped.</li><li>When you finish all three parts, press Submit entire test on the parts page.</li><li>Section 1 is MCQs. Sections 2 and 3 are answered by speaking. Tap Start recording and speak. You can Pause and Resume. Tap Finish recording, listen if you like, then tap Send this answer.</li><li>Use a quiet room and allow the microphone when asked. Typing is a backup.</li><li>Nothing here is shared with anyone else. Your attempt has its own private code.</li></ul></div>';
   h += '<div class="card"><label>Your name<br><input type="text" id="nm" placeholder="Name" autocomplete="off"></label><p><button id="begin">Begin a new attempt</button></p></div>';
   if (old && old.sid) h += '<div class="card"><div class="muted">An earlier attempt on this device: ' + esc(old.name || 'no name') + ', started ' + new Date(old.created).toLocaleString() + '.</div><p><button class="sec" id="resume">Continue that attempt</button></p></div>';
   app.innerHTML = h;
@@ -228,7 +228,7 @@ function micTest() {
     .catch(function (e) { o.innerHTML = '<span class="bad-t">Blocked or missing (' + esc(e && e.name || e) + '). Allow the microphone in the browser settings for this site.</span>'; });
 }
 function topBar(s) {
-  return '<div class="top"><span>' + s.id + '</span><span class="timer" id="tm"></span><span id="prog" class="muted"></span></div>';
+  return '<div class="top"><button class="sec" id="backtop" style="padding:6px 10px">&larr; Sections</button>' + '<span>' + s.id + '</span><span class="timer" id="tm"></span><span id="prog" class="muted"></span></div>';
 }
 function updTimer(s) {
   var e = $('#tm'); if (!e) return;
@@ -243,6 +243,7 @@ function renderSection(app) {
   h += '<p><button class="sec" id="back">Back to sections</button></p>';
   app.innerHTML = h;
   $('#back').onclick = function () { view = 'hub'; render(); };
+  var bt = $('#backtop'); if (bt) bt.onclick = function () { view = 'hub'; render(); };
 
   if (s.kind === 'mcq') wireMcq(s, locked); else wireWritten(s, locked);
   updTimer(s); if (!locked) tick = setInterval(function () { updTimer(s); progress(s); }, 1000);
