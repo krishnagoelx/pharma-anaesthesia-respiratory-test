@@ -1,10 +1,18 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Pharmacology test: Anaesthesia and Respiratory</title>
-<link rel="stylesheet" href="style.css">
+<title>Pharmacology tests</title>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="b.css">
 </head><body>
-<div id="app"></div>
-<script>["mcq.js","shortq.js","longq.js","bookmap.js","expl.js","app.js","results.js"].forEach(function(f){document.write('<script src="'+f+'?v='+Date.now()+'"><\/script>');});</script>
+<div class="home">
+<div class="big">Pharmacology</div>
+<p class="sub">Anaesthesia and Respiratory system. Choose a test. Each test has its own attempt, answers and results.</p>
+<a class="tc a" href="a.html"><div class="k">Test A</div><h2>Anaesthesia and Respiratory</h2><p>71 MCQs, then spoken answers. 60 minutes in total with negative overtime.</p><div id="ra"></div><span class="go">Open Test A</span></a>
+<a class="tc b" href="b.html"><div class="k">Test B</div><h2>Book-only test</h2><p>30 MCQs with book figures and 7 short spoken answers, built only from what the book explains. 60 minutes in total with negative overtime.</p><div id="rb"></div><span class="go">Open Test B</span></a>
+<p class="muted">Test A and Test B are separate. Starting one does not touch the other.</p>
+</div>
+<script>
+function pill(k,id){try{var s=JSON.parse(localStorage.getItem(k)||'null');if(s&&s.sid){document.getElementById(id).innerHTML='<span class="pill">Attempt in progress on this device. Tap to continue.</span>';}}catch(e){}}
+pill('pt2_state_v1','ra');pill('ptB_state_v1','rb');
+</script>
 </body></html>
