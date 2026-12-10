@@ -4,18 +4,38 @@ var LS = 'ptB_state_v1';
 var BM = window.BOOKMAP || {};
 function $(s, r) { return (r || document).querySelector(s); }
 function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function fxhtml(t) {
+  var s = esc(t).replace(/^Model answer\.\s*/i, '').replace(/^Full explanation\.?\s*/i, '');
+  s = s.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  var parts = s.split(/\n\s*\n/);
+  if (parts.length < 2) {
+    var sent = s.split(/(?<=\.)\s+(?=[A-Z])/);
+    if (sent.length >= 4) {
+      var mid = Math.ceil(sent.length / 2);
+      parts = [sent.slice(0, mid).join(' '), sent.slice(mid).join(' ')];
+    }
+  }
+  return parts.map(function (p) { return '<p>' + p + '</p>'; }).join('');
+}
 function state() { try { return JSON.parse(localStorage.getItem(LS) || 'null'); } catch (e) { return null; } }
 function allSubmitted(st) { return st && st.sid && st.sec && st.sec.S1 && st.sec.S1.submitted; }
 function secDone(st, q) { var k = q.topic === 'A' ? 'S2' : 'S3'; return !!(st.sec && st.sec[k] && st.sec[k].submitted); }
 var css = document.createElement('style');
 css.textContent = '#resbar{position:fixed;left:0;right:0;bottom:0;background:#1f6feb;color:#fff;padding:12px 16px;z-index:20;text-align:center;font-size:16px}#resbar button{background:#fff;color:#1f6feb;border:0;border-radius:8px;padding:10px 16px;font-size:16px;font-weight:bold}#res{position:fixed;inset:0;background:#f4f6f8;z-index:30;overflow:auto;padding:0 0 60px}#res .rt{position:sticky;top:0;background:#fff;border-bottom:1px solid #d0d7de;padding:8px 12px;display:flex;gap:8px;align-items:center;z-index:5}#res .rt button{padding:6px 10px;min-height:38px;font-size:14px}#res .rb{max-width:760px;margin:0 auto;padding:10px 12px}#res .rc{background:#fff;border:1px solid #d0d7de;border-radius:10px;padding:12px;margin:12px 0;scroll-margin-top:58px}#res .bd{display:inline-block;font-size:12px;border-radius:10px;padding:2px 8px;margin-right:4px;background:#e8ebef}#res .b-bonus{background:#fff3cd}#res .v-ok{color:#1a7f37;font-weight:bold}#res .v-bad{color:#cf222e;font-weight:bold}#res .v-mid{color:#9a6700;font-weight:bold}#res .cr{min-height:30px}#res img{max-width:100%;border:1px solid #d0d7de;border-radius:6px;margin:6px 0}#res .ng{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px;margin:8px 0}#res .ng button{min-height:40px;padding:0;border-radius:8px;border:2px solid transparent;color:#fff;font-size:14px}#res .g-ok{background:#1a7f37}#res .g-bad{background:#cf222e}#res .g-mid{background:#9a6700}#res .g-wait{background:#8c959f}#res .g-bon{background:#6e7781}#res .fx{background:#eef6ff;border-radius:10px;padding:2px 12px;margin:8px 0;line-height:1.5}#res table{border-collapse:collapse;width:100%}#res td,#res th{border-bottom:1px solid #e1e4e8;padding:6px;text-align:left;font-size:14px}';
-css.textContent += '#res{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;-webkit-text-size-adjust:100%}#res .rc{border-radius:14px;border-color:#e3e6ea;box-shadow:0 1px 2px #0000000d}#res .rt{backdrop-filter:saturate(180%) blur(20px);background:#ffffffd9;border-bottom-color:#e3e6ea}#res img{border-radius:12px;border-color:#e3e6ea;display:block;width:100%;height:auto}#res .cr{margin:8px 0}#res .zoomhint{font-size:13px;color:#6b7280;margin:2px 0 0}#zv{position:fixed;inset:0;background:#000;z-index:99;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y pinch-zoom}#zv img{width:220%;max-width:none;border:0;border-radius:0;margin:0}#zv .zbar{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#000000b3;color:#fff;font-size:15px;backdrop-filter:blur(10px)}#zv .zbar button{background:#ffffff26;color:#fff;border:0;border-radius:10px;padding:8px 14px;font-size:15px}#res .fb{background:#f2f7ff;border-radius:12px;padding:10px 12px;margin:8px 0;line-height:1.5}';
+css.textContent += '#res .fx p{margin:8px 0}#res .fx b{font-weight:600}' + '#res{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;-webkit-text-size-adjust:100%}#res .rc{border-radius:14px;border-color:#e3e6ea;box-shadow:0 1px 2px #0000000d}#res .rt{backdrop-filter:saturate(180%) blur(20px);background:#ffffffd9;border-bottom-color:#e3e6ea}#res img{border-radius:12px;border-color:#e3e6ea;display:block;width:100%;height:auto}#res .cr{margin:8px 0}#res .zoomhint{font-size:13px;color:#6b7280;margin:2px 0 0}#zv{position:fixed;inset:0;background:#000;z-index:99;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y pinch-zoom}#zv img{width:220%;max-width:none;border:0;border-radius:0;margin:0}#zv .zbar{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#000000b3;color:#fff;font-size:15px;backdrop-filter:blur(10px)}#zv .zbar button{background:#ffffff26;color:#fff;border:0;border-radius:10px;padding:8px 14px;font-size:15px}#res .fb{background:#f2f7ff;border-radius:12px;padding:10px 12px;margin:8px 0;line-height:1.5}';
 document.head.appendChild(css);
 var G = null, grading = 'pending', open = false, timer = null;
 function mcqList() { return (window.__pt && window.__pt.mcqs) || []; }
 function spoken() { return (window.SHORTQ || []).concat(window.LONGQ || []); }
 function bm(id) { return BM[id] || { lv: '', st: 'E', crops: [], src: '', note: '', scope: 'core' }; }
 function stLabel(s) { return { E: 'Explained in the book', L: 'Names only in the book', I: 'Partly inferred', N: 'Not (fully) in the book' }[s] || ''; }
+function answeredW(st, q) {
+  var t = st && st.typed && st.typed[q.id];
+  if (t && String(t).trim().length > 0) return true;
+  var a = st && st.audio && st.audio[q.id];
+  if (a && (Number(a.secs) > 0 || Number(a.n) > 0)) return true;
+  return false;
+}
 function compute(st) {
   var items = [];
   mcqList().forEach(function (q) {
@@ -24,7 +44,7 @@ function compute(st) {
   });
   spoken().forEach(function (q) {
     var b = bm(q.id), g = G && G.q && G.q[q.id];
-    items.push({ id: q.id, kind: 'w', q: q, b: b, g: g, score: g ? g.score : null, max: g ? g.max : null, n: items.length + 1, att: !!(g || (st.sec && st.sec[q.topic === 'A' ? 'S2' : 'S3'] && st.sec[q.topic === 'A' ? 'S2' : 'S3'].submitted)) });
+    items.push({ id: q.id, kind: 'w', q: q, b: b, g: g, score: g ? g.score : null, max: g ? g.max : null, n: items.length + 1, att: answeredW(st, q) });
   });
   return items;
 }
@@ -68,7 +88,7 @@ function card(i, st) {
     fb += '</div>';
   } else {
     var g = i.g;
-    if (!g) fb += '<b>Your feedback.</b> ' + (secDone(st, q) ? 'Grading is running. Your recording and typed answer are safely stored. This page updates by itself, and the score, your transcription and a playable recording appear here. Expect it within 15 minutes of submitting this section.' : 'Not submitted yet, so there is nothing to grade here. Finish this section and press Send, and the feedback appears on this page.') + '</div>';
+    if (!g) fb += '<b>Your feedback.</b> ' + (secDone(st, q) ? 'Grading is running. Your recording and typed answer are stored on your own device. This page updates by itself, and the score, your transcription and a playable recording appear here. It appears here as soon as the grading is done.' : 'Not submitted yet, so there is nothing to grade here. Finish this section and press Send, and the feedback appears on this page.') + '</div>';
     else {
       var p = g.score / g.max;
       fb += '<b>Your feedback.</b> You scored <span class="' + (p >= 0.7 ? 'v-ok' : p >= 0.4 ? 'v-mid' : 'v-bad') + '">' + g.score + ' / ' + g.max + ' (' + (100 * p).toFixed(0) + '%)</span>. ' + esc(g.verdict || '');
@@ -82,7 +102,7 @@ function card(i, st) {
     }
   }
   h += fb;
-  if (window.EXPL && window.EXPL[i.id]) h += '<div class="fx"><b>' + (i.kind === 'mcq' ? 'The topic and the reasoning' : 'Model answer and reasoning') + '</b><p>' + esc(window.EXPL[i.id]) + '</p></div>';
+  if (window.EXPL && window.EXPL[i.id]) h += '<div class="fx"><b>The answer and why</b>' + fxhtml(window.EXPL[i.id]) + '</div>';
   h += '<p class="muted"><b>Book:</b> ' + esc(b.src) + '</p>';
   if (b.note) h += '<p class="muted">' + esc(b.note) + '</p>';
   if (b.crops && b.crops.length) { b.crops.forEach(function (c) { h += '<div class="cr" data-crop="' + c + '"><span class="muted">Book page</span></div>'; }); h += '<p class="zoomhint">Tap a page to open it full screen, pinch or double tap to zoom.</p>'; }

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Self test</title>
+<style>body{font-family:-apple-system,sans-serif;padding:16px;line-height:1.5}li{margin:6px 0}.ok{color:#1a7f37}.bad{color:#cf222e;font-weight:bold}</style>
+</head><body>
+<h1>Self test: answered counting</h1>
+<p>Tests the real shipped function, extracted from the two results files.</p>
+<ol id="out"></ol>
+<p id="tot"></p>
+<script>
+var CASES = [
+  ['empty state, nothing done', { sid: 'x', sec: {}, mcq: {}, typed: {}, audio: {} }, false],
+  ['section marked submitted, no text, no recording (the bug)', { sid: 'x', sec: { S3: { submitted: true } }, mcq: {}, typed: {}, audio: {} }, false],
+  ['typed spaces only', { typed: { q1: '   ' } }, false],
+  ['typed an answer', { typed: { q1: 'spinal anaesthesia' } }, true],
+  ['recording started but zero seconds', { audio: { q1: { n: 1, secs: 0 } } }, false],
+  ['recording of 12 seconds', { audio: { q1: { n: 1, secs: 12 } } }, true],
+  ['null state', null, false]
+];
+var files = ['results.js', 'bresults.js'];
+var out = document.getElementById('out'), pass = 0, total = 0, done = 0;
+files.forEach(function (f) {
+  fetch(f + '?v=' + Date.now()).then(function (r) { return r.text(); }).then(function (src) {
+    var m = src.match(/function answeredW\([\s\S]*?\n\}/);
+    if (!m) { throw new Error('answeredW not found in ' + f); }
+    var fn = new Function('return ' + m[0])();
+    CASES.forEach(function (c) {
+      var got = false;
+      try { got = fn(c[1], { id: 'q1' }); } catch (e) { got = 'error:' + e.message; }
+      var ok = got === c[2];
+      total++; if (ok) pass++;
+      var li = document.createElement('li');
+      li.innerHTML = '<b class="' + (ok ? 'ok' : 'bad') + '">' + (ok ? 'PASS' : 'FAIL') + '</b> [' + f + '] ' + c[0] + ' &rarr; ' + got + ' (expected ' + c[2] + ')';
+      out.appendChild(li);
+    });
+  }).catch(function (e) {
+    var li = document.createElement('li');
+    li.className = 'bad'; li.textContent = 'ERROR ' + f + ': ' + e.message;
+    out.appendChild(li); total++;
+  }).then(function () {
+    done++;
+    if (done === files.length) {
+      var t = document.getElementById('tot');
+      t.innerHTML = '<b>' + pass + ' / ' + total + ' passed</b>';
+      document.title = (pass === total ? 'PASS ' : 'FAIL ') + pass + '/' + total;
+    }
+  });
+});
+</script>
+</body></html>

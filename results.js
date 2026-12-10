@@ -28,6 +28,13 @@ function mcqList() { return (window.__pt && window.__pt.mcqs) || []; }
 function spoken() { return (window.SHORTQ || []).concat(window.LONGQ || []); }
 function bm(id) { return BM[id] || { lv: '', st: 'E', crops: [], src: '', note: '', scope: 'core' }; }
 function stLabel(s) { return { E: 'Explained in the book', L: 'Names only in the book', I: 'Partly inferred', N: 'Not (fully) in the book' }[s] || ''; }
+function answeredW(st, q) {
+  var t = st && st.typed && st.typed[q.id];
+  if (t && String(t).trim().length > 0) return true;
+  var a = st && st.audio && st.audio[q.id];
+  if (a && (Number(a.secs) > 0 || Number(a.n) > 0)) return true;
+  return false;
+}
 function compute(st) {
   var items = [];
   mcqList().forEach(function (q) {
@@ -36,7 +43,7 @@ function compute(st) {
   });
   spoken().forEach(function (q) {
     var b = bm(q.id), g = G && G.q && G.q[q.id];
-    items.push({ id: q.id, kind: 'w', q: q, b: b, g: g, score: g ? g.score : null, max: g ? g.max : null, n: items.length + 1, att: !!(g || (st.sec && st.sec[q.topic === 'A' ? 'S2' : 'S3'] && st.sec[q.topic === 'A' ? 'S2' : 'S3'].submitted)) });
+    items.push({ id: q.id, kind: 'w', q: q, b: b, g: g, score: g ? g.score : null, max: g ? g.max : null, n: items.length + 1, att: answeredW(st, q) });
   });
   return items;
 }
