@@ -136,6 +136,7 @@ function startRec(s, q) {
     var chunks = [];
     mr.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
     mr.onstop = function () {
+      var stopAt = new Date().toISOString();
       stream.getTracks().forEach(function (t) { t.stop(); });
       clearInterval(rec.timer);
       var secs = Math.round(recElapsed());
@@ -146,7 +147,7 @@ function startRec(s, q) {
       var a = st.audio[q.id] || { n: 0 }; a.n = (a.n || 0) + 1; a.secs = secs; a.mime = type; a.up = false; a.size = blob.size;
       st.audio[q.id] = a; save();
       var name = a.n === 1 ? q.id : q.id + '_r' + a.n;
-      blobs[q.id] = { blob: blob, type: type, ext: ext, name: name };
+      blobs[q.id] = { blob: blob, type: type, ext: ext, name: name, stopAt: stopAt };
       idbPut(st.sid + '|' + q.id, blob); // TEMPORARY BRIDGE
       audioCheck(blob).then(function (c) {
         if (!c) return;
