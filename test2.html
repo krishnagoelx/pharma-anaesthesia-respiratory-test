@@ -194,7 +194,8 @@ function renderStart(app){
      + '</ul></div>';
   if (info && info.status === 'in_progress') {
     h += '<div class="card"><h2>Your attempt is open</h2><p class="sub">Started '+esc(fmtWhen(info.started_at))+'. Press Continue to carry on where you left off.</p>'
-       + '<p><button class="primary big" id="go">Continue '+esc(DB.name)+'\u2019s attempt</button></p></div>';
+       + '<p><button class="primary big" id="go">Continue '+esc(DB.name)+'\u2019s attempt</button></p>'
+       + '<p><button class="ghost big" id="newa">Start a new attempt</button></p></div>';
   } else if (info && info.status === 'submitted') {
     h += '<div class="card"><h2>Submitted</h2><p class="sub">You have already submitted this test. Press View results to read it again.</p>'
        + '<p><button class="primary big" id="go">View results</button></p>'
@@ -212,6 +213,8 @@ function renderStart(app){
     if (info && info.status === 'submitted') return viewResults(goBtn);
     return startAttempt(goBtn);
   };
+  var naBtn = el('newa');
+  if (naBtn) naBtn.onclick = function(){ startOver(naBtn); };
   var nbBtn = el('newb');
   if (nbBtn) nbBtn.onclick = function(){
     if (!confirm('Start a new attempt? Your submitted attempt stays as it is, with its results.')) return;
@@ -235,6 +238,19 @@ function startAttempt(btn){
   }).catch(function(e){
     btn.disabled = false; btn.textContent = old;
     el('app').insertAdjacentHTML('afterbegin','<div class="card"><p class="err">Could not start: '+esc(e.message)+'</p></div>');
+  });
+}
+/* Starting over while an attempt is open is her choice, never a side effect. The sentence says
+   exactly what happens: the open attempt is kept, marked abandoned, and nothing is deleted. */
+function startOver(btn){
+  if (!confirm('Start a new attempt? Your current attempt is kept and nothing you answered is deleted. It is not submitted and it is not graded.')) return;
+  var old = btn.textContent; btn.disabled = true; btn.textContent = 'Starting a new attempt';
+  return rpc('abandon_attempt', { p_test_slug: DB.slug, p_person_name: DB.name }).then(function(){
+    return startAttempt(btn);
+  }).catch(function(e){
+    console.error('start over', e);
+    btn.disabled = false; btn.textContent = old;
+    el('app').insertAdjacentHTML('afterbegin','<div class="card"><p class="err">A new attempt could not be started, so the current one is still open. '+esc(e.message)+'</p></div>');
   });
 }
 /* View results reads a submitted attempt. It never starts one. */
