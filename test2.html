@@ -3,6 +3,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Pharmacology test</title>
+<link rel="preconnect" href="https://phrvbgsrphliofmjiiel.supabase.co" crossorigin>
+<link rel="dns-prefetch" href="https://phrvbgsrphliofmjiiel.supabase.co">
 <style>
 :root{--bg:#f2f4f7;--card:#fff;--line:#e4e7ec;--ink:#0b0f14;--muted:#66707c;--blue:#0a84ff;--green:#15803d;--red:#d92d20;--amber:#b45309}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -377,7 +379,7 @@ function card(q,i){
   var h = '<div class="card" id="q-'+esc(q.code)+'">'
         + '<div class="row"><span class="pill">'+esc(posOf(q.code))+'</span></div>'
         + '<div class="stem">'+esc(q.stem)+'</div>';
-  if (q.figure_path) h += '<img class="qfig" loading="lazy" src="'+esc(DB.figures+q.figure_path)+'" alt="Figure for this question">';
+  if (q.figure_path) h += '<img class="qfig" loading="lazy" decoding="async" src="'+esc(DB.figures+q.figure_path)+'" alt="Figure for this question">';
   if (q.kind==='mcq') {
     optionOrder(q).forEach(function(o,j){
       h += '<button class="opt'+(a.label===o.label?' sel':'')+'" data-code="'+esc(q.code)+'" data-label="'+esc(o.label)+'">'
@@ -1190,7 +1192,7 @@ function resultCard(q){
         + '<div class="row"><span class="pill">' + esc(posOf(q.code)) + '</span>'
         + (answered ? '' : '<span class="pill">not attempted</span>') + '</div>'
         + '<div class="stem">' + esc(q.stem) + '</div>';
-  if (q.figure_path) h += '<img class="qfig" loading="lazy" src="' + esc(DB.figures + q.figure_path) + '" alt="Figure for this question">';
+  if (q.figure_path) h += '<img class="qfig" loading="lazy" decoding="async" src="' + esc(DB.figures + q.figure_path) + '" alt="Figure for this question">';
   if (answered) {
     h += '<h3 class="blk">Your answer</h3>';
     if (mine) h += '<p class="ans">' + esc(mine) + '</p>';
