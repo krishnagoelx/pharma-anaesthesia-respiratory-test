@@ -7,7 +7,7 @@ A static site (GitHub Pages) for timed, book-only tests with spoken answers, gra
 - `a.html`, `b.html`: one entry page per test. Each loads its own data and app files.
 - `style.css`, `b.css`: shared look and the iOS-style look (system fonts, rounded cards, bottom sheet).
 - Test A: `mcq.js`, `shortq.js`, `longq.js`, `bookmap.js`, `expl.js`, `app.js`, `results.js`. Storage key `pt2_state_v1`.
-- Test B: `bmcq.js` (126 MCQs), `bshort.js` (29 spoken, 10 marks each with a rubric), `bbookmap.js`, `bexpl.js`, `bimg*.js` (small figure images as base64), `bapp.js`, `bresults.js`. Storage key `ptB_state_v1`, attempt ids start `TB-`. Book crops live at the repo root as `bc-<cropname>.jpg` (Test B) and `bc-a-<cropname>.jpg` (Test A) and are served as static files.
+- Test B: `bmcq.js` (72 MCQs), `bshort.js` (28 spoken, 10 marks each with a rubric), `bbookmap.js`, `bexpl.js`, `bimg*.js` (small figure images as base64), `bapp.js`, `bresults.js`. Storage key `ptB_state_v1`, attempt ids start `TB-`. Book crops live at the repo root as `bc-<cropname>.jpg` (Test B) and `bc-a-<cropname>.jpg` (Test A) and are served as static files.
 - Do not change question ids, storage keys or the saved-state format while someone is mid-attempt.
 
 ## Add a test or subject
@@ -42,5 +42,5 @@ A static site (GitHub Pages) for timed, book-only tests with spoken answers, gra
 ## Question counts and dropped ids
 
 - Test A: 94 questions, 71 MCQ (a1-a38, r1-r33) plus 23 spoken (s1, s3-s12, l1-l12).
-- Test B: 155 questions, 126 MCQ plus 29 spoken. The 126 is intended; the "125" that appeared in an earlier version of this file was wrong.
+- Test B: 100 questions, 72 MCQ plus 28 spoken, after Krishna cut it to 100 on 10 Dec 2026. The full bank of 126 MCQ plus 29 spoken is still in git history and the crop files are untouched; the 54 dropped MCQs and spoken q27 are simply out of the live bank, so a reversal is one commit. Ids were not renumbered, so gaps in the m-sequence are expected.
 - Ids that do not appear were dropped during the rewrite of Test B: m3, m6, m8, m9, m11, m12, m14, m16, m20-m22, m24, m25, m27-m29, m31, m33-m35, m40, m41, m47, m50, m52, m53, m55-m57, m59. Each one was either a duplicate of a kept question or asked something the book (pp.206-220, 278-290) does not state. Nothing that the book explains was removed. Test A has no s2 and Test B has no q3 for the same reason.

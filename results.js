@@ -118,7 +118,7 @@ function card(i, st) {
   h += '<div class="myrec" data-rec="' + i.id + '"><span class="muted">Loading your recording...</span></div>';  }
   if (window.EXPL && window.EXPL[i.id]) h += '<div class="fx"><b>Answer and explanation</b>' + fxobj(window.EXPL[i.id]) + '</div>';
   h += '<p class="muted"><b>Book:</b> ' + esc(String(b.src || '').replace(/^Book\s+/i, '')) + '</p>';
-  if (b.note) h += '<p class="muted">' + esc(String(b.note).replace(/^\s*(p\d{3}[a-z]?[\s:.\-]+)+/i, '')) + '</p>';
+  if (b.note) h += '<p class="muted">' + esc(String(b.note).replace(/\bp\d{3}[a-z]?\s*:\s*/gi, '').replace(/^[\s;,.\-]+/, '')) + '</p>';
   if (b.crops && b.crops.length) { h += '<div class="cstrip">'; b.crops.forEach(function (c) { h += '<div class="cr" data-crop="' + c + '"><span class="muted">Book page</span></div>'; }); h += '</div><p class="zoomhint">' + (b.crops.length > 1 ? 'Swipe the pages sideways. ' : '') + 'Tap a page to open it full screen, pinch or double tap to zoom.</p>'; }
   else h += '<p class="muted">Not found in the book.</p>';
   return h + '</div>';
