@@ -132,7 +132,7 @@ function card(q) {
       S.answers[q.code] = a; a.text = a.transcript; a.localText = a.transcript;
       rpc(DB.saveText, { token: S.token, code: q.code, text: a.transcript }).catch(function () {});
     }
-    h += '<textarea data-code="' + esc(q.code) + '" class="' + (filled ? 'auto' : '') + '" placeholder="Type your answer">' + esc(filled ? a.transcript : (a.text || '')) + '</textarea>';
+    h += '<textarea data-code="' + esc(q.code) + '" class="' + (filled ? 'auto' : '') + '" placeholder="Type your answer">' + esc(filled ? a.transcript : (a.localText || a.text || '')) + '</textarea>';
     if (filled) h += '<div class="status">Written down from your recording. Edit it if anything is wrong.</div>';
     h += '<div class="rec"><button data-rec="' + esc(q.code) + '">Record</button><span class="status" id="st-' + esc(q.code) + '">'
       + (a.recording_id ? 'recording saved' : (RECORDING_READY ? 'or speak your answer' : 'spoken answers open shortly')) + '</span></div>';
