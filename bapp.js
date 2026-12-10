@@ -73,7 +73,29 @@ function secLeft(s) {
 }
 
 // ---------- marking ----------
-function norm(t) { return ' ' + String(t || '').toLowerCase().replace(/[^a-z0-9.+%\/ -]+/g, ' ').replace(/\s+/g, ' ') + ' '; }
+function norm(t) {
+  var s = ' ' + String(t || '').toLowerCase() + ' ';
+  // British to American spelling, so a correctly said answer is never scored as missing
+  s = s.replace(/anaesthe/g, 'anesthe').replace(/aemia/g, 'emia').replace(/haem/g, 'hem')
+       .replace(/oedema/g, 'edema').replace(/depolaris/g, 'depolariz').replace(/neutralis/g, 'neutraliz')
+       .replace(/paralys/g, 'paralyz').replace(/ischaem/g, 'ischem').replace(/oesophag/g, 'esophag')
+       .replace(/intra arterial/g, 'intraarterial').replace(/intra venous/g, 'intravenous')
+       .replace(/sulph/g, 'sulf').replace(/oesoph/g, 'esoph').replace(/oestr/g, 'estr');
+  // synonyms the book and the recogniser disagree on
+  s = s.replace(/thiopentone/g, 'thiopental').replace(/suxamethonium/g, 'succinylcholine')
+       .replace(/lignocaine/g, 'lidocaine').replace(/adrenaline/g, 'epinephrine')
+       .replace(/noradrenaline/g, 'norepinephrine').replace(/post dural puncture headache/g, 'pdph')
+       .replace(/salbutamol/g, 'albuterol');
+  // spoken numbers as digits
+  var w = {zero:'0', one:'1', two:'2', three:'3', four:'4', five:'5', six:'6', seven:'7', eight:'8', nine:'9', ten:'10', half:'0.5'};
+  s = s.replace(/\b(zero|one|two|three|four|five|six|seven|eight|nine|ten)\s+point\s+(zero|one|two|three|four|five|six|seven|eight|nine)\b/g, function (m, a, b) { return w[a] + '.' + w[b]; });
+  s = s.replace(/\b(zero|one|two|three|four|five|six|seven|eight|nine|ten)\b/g, function (m, a) { return w[a]; });
+  s = s.replace(/percent|per cent/g, '%');
+  // hyphens and slashes inside terms
+  s = s.replace(/\b([a-z])\s*-\s*([a-z0-9])/g, '$1$2').replace(/\s*\/\s*/g, '/');
+  s = s.replace(/[^a-z0-9.+%\/ ]+/g, ' ').replace(/\s+/g, ' ');
+  return ' ' + s.trim() + ' ';
+}
 function markTyped(q, text) {
   var t = norm(text), hit = 0, rows = [];
   q.keys.forEach(function (k) {
@@ -121,6 +143,12 @@ function startRec(s, q) {
       var name = a.n === 1 ? q.id : q.id + '_r' + a.n;
       blobs[q.id] = { blob: blob, type: type, ext: ext, name: name };
       idbPut(st.sid + '|' + q.id, blob);
+      audioCheck(blob).then(function (c) {
+        if (!c) return;
+        if (c.rms < 60) setStatus(q.id, '<span class="bad-t">That recording is almost silent (level ' + c.rms + '). Check the microphone is not covered, then record again.</span>');
+        else if (c.rms > 2500 && c.peak > 0.98) setStatus(q.id, '<span class="bad-t">That recording is too loud and clipped at the top (level ' + c.rms + '). Hold the phone further away and record again.</span>');
+        else setStatus(q.id, '<span class="ok-t">Recording sounds good (level ' + c.rms + '). Play it back, then tap Send this answer.</span>');
+      });
       rec = null; renderRecBox(s, q);
     };
     rec = { qid: q.id, mr: mr, t0: Date.now(), acc: 0, seg: Date.now(), paused: false };
@@ -135,6 +163,27 @@ function startRec(s, q) {
     var m = (e && e.name === 'NotAllowedError') ? 'Microphone is blocked. Tap Allow when the browser asks, or enable the microphone for this site in the browser settings, then try again.' :
       (e && e.name === 'NotFoundError') ? 'No microphone found on this device.' : 'Could not start the microphone: ' + (e && e.name || e);
     setStatus(q.id, '<span class="bad-t">' + esc(m) + '</span>');
+  });
+}
+function audioCheck(blob) {
+  return new Promise(function (res) {
+    try {
+      var fr = new FileReader();
+      fr.onload = function () {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return res(null);
+        var ctx = new AC();
+        ctx.decodeAudioData(fr.result, function (buf) {
+          var d = buf.getChannelData(0), sum = 0, peak = 0;
+          for (var i = 0; i < d.length; i++) { var v = d[i]; sum += v * v; if (Math.abs(v) > peak) peak = Math.abs(v); }
+          var rms = Math.sqrt(sum / Math.max(1, d.length)) * 32768;
+          try { ctx.close(); } catch (e) {}
+          res({ rms: Math.round(rms), peak: Number(peak.toFixed(3)) });
+        }, function () { try { ctx.close(); } catch (e) {} res(null); });
+      };
+      fr.onerror = function () { res(null); };
+      fr.readAsArrayBuffer(blob);
+    } catch (e) { res(null); }
   });
 }
 function recElapsed() { return rec ? rec.acc + (rec.paused ? 0 : (Date.now() - rec.seg) / 1000) : 0; }
