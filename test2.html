@@ -1245,14 +1245,6 @@ function resultCard(q){
     }
     else h += '<p class="ans muted">Nothing was written for this one.</p>';
     if (q.recording && q.recording.path) h += '<div><audio controls preload="none" data-code="' + esc(q.code) + '"></audio></div>';
-    var cs = q.crops || [];
-    if (cs.length) {
-      h += '<div class="strip">' + cs.map(function(c){
-        var p = (c && c.path) ? c.path : c;
-        var pg = (c && c.page) ? ('Book page ' + c.page) : 'Book page';
-        return '<img class="crop" loading="lazy" decoding="async" src="' + esc(DB.pages + p) + '" alt="' + esc(pg) + '">';
-      }).join('') + '</div>';
-    }
     h += '<h3 class="blk">Personalized feedback</h3>';
     var fb = feedbackText(q.feedback);
     h += fb ? '<p class="ans">' + esc(fb) + '</p>'
@@ -1261,6 +1253,14 @@ function resultCard(q){
                 : (String(q.grade_status || '') === 'failed'
                     ? '<p class="ans muted">Grading failed for this answer.</p>'
                     : '<p class="ans muted">No feedback was written for this answer.</p>'));
+  }
+  var cs = q.crops || [];
+  if (cs.length) {
+    h += '<div class="strip">' + cs.map(function(c){
+      var p = (c && c.path) ? c.path : c;
+      var pg = (c && c.page) ? ('Book page ' + c.page) : 'Book page';
+      return '<img class="crop" loading="lazy" decoding="async" src="' + esc(DB.pages + p) + '" alt="' + esc(pg) + '">';
+    }).join('') + '</div>';
   }
   h += '<h3 class="blk">Correct answer and explanation</h3>' + correctLine(q)
      + (q.explanation ? '<p class="ans">' + esc(q.explanation) + '</p>' : '');
