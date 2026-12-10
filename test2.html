@@ -555,7 +555,8 @@ function recBox(q){
        + '<span class="err">The last recording did not send. Please record it again.</span></div>';
   } else {
     h += '<div class="rec"><button class="primary" data-act="start" data-code="' + esc(q.code) + '">Start recording</button>'
-       + '<span class="muted">or type above</span></div>';
+       + '<span class="muted">or type above</span></div>'
+       + (a.recNote ? '<div class="rec"><span class="err">' + esc(a.recNote) + '</span></div>' : '');
   }
   return h + '</div>';
 }
@@ -595,6 +596,8 @@ function recAction(act, code){
 }
 function startRec(code){
   if (S.rec) { alert('Finish the recording that is already running first.'); return; }
+  if (S.answers[code] && S.answers[code].recNote) { delete S.answers[code].recNote; }
+  if (S.takes[code] && S.takes[code].id) { IDB.del(S.takes[code].id).catch(function(){}); delete S.takes[code]; }
   if (!navigator.mediaDevices || !window.MediaRecorder) {
     var box = el('rb-' + code);
     if (box) box.innerHTML = '<div class="rec"><span class="err">This browser cannot record. Open the link in Safari on iPhone or Chrome on Android over https. You can still type your answer.</span></div>';
@@ -614,11 +617,17 @@ function startRec(code){
       var blob = new Blob(chunks, { type: type });
       S.rec = null;
       if (!blob.size) {
-        var b0 = el('rb-' + code);
-        if (b0) b0.innerHTML = '<div class="rec"><span class="err">Nothing was recorded. Check the microphone and try again.</span></div>';
+        S.answers[code] = S.answers[code] || {};
+        S.answers[code].recNote = 'Nothing was recorded. Check the microphone and try again. Your audio was not saved.';
+        delete S.takes[code];
+        updateRecBox(code);
         return;
       }
-      S.takes[code] = { blob: blob, type: type, secs: secs, stopAt: stopAt, state: 'ready', url: URL.createObjectURL(blob) };
+      S.answers[code] = S.answers[code] || {};
+      delete S.answers[code].recNote;
+      var tid = String(S.attempt || 'x') + '|' + code + '|' + stopAt;
+      S.takes[code] = { id: tid, blob: blob, type: type, secs: secs, stopAt: stopAt, state: 'ready', saved: true, url: URL.createObjectURL(blob) };
+      IDB.put({ id: tid, attempt: String(S.attempt || ''), code: code, blob: blob, type: type, secs: secs, stopAt: stopAt, state: 'ready' }).catch(function(){});
       updateRecBox(code);
     };
     S.rec = { code: code, mr: mr, acc: 0, seg: Date.now(), paused: false };
@@ -638,7 +647,21 @@ function startRec(code){
     if (box) box.innerHTML = '<div class="rec"><span class="err">' + esc(m) + '</span></div>';
   });
 }
-function finishRec(){ if (S.rec && S.rec.mr && S.rec.mr.state !== 'inactive') S.rec.mr.stop(); }
+function finishRec(){
+  var cur = S.rec;
+  if (!cur) return;
+  var code = cur.code;
+  try { if (cur.mr && cur.mr.state !== 'inactive') cur.mr.stop(); } catch(e){}
+  setTimeout(function(){
+    if (S.rec !== cur) return;              /* onstop ran and cleared it */
+    if (S.takes[code]) return;
+    var a = S.answers[code] = S.answers[code] || {};
+    if (!a.recording_id) a.recNote = 'The recorder stopped without saving anything. Nothing was saved - record again.';
+    try { cur.mr && cur.mr.stream && cur.mr.stream.getTracks().forEach(function(t){ t.stop(); }); } catch(e){}
+    S.rec = null;
+    updateRecBox(code);
+  }, 6000);
+}
 function sha256hex(buf){
   return crypto.subtle.digest('SHA-256', buf).then(function(d){
     return Array.prototype.map.call(new Uint8Array(d), function(b){ return ('0' + b.toString(16)).slice(-2); }).join('');
@@ -850,6 +873,11 @@ function resumePendingTakes(){
       if (String(r.attempt) !== String(S.attempt)) return;
       if (S.takes[r.code]) return;
       if (S.answers[r.code] && S.answers[r.code].recording_id && !S.answers[r.code].pending) { IDB.del(r.id).catch(function(){}); return; }
+      if (r.state === 'ready') {
+        S.takes[r.code] = { id: r.id, blob: r.blob, type: r.type, secs: r.secs, stopAt: r.stopAt, state: 'ready', saved: true, url: URL.createObjectURL(r.blob) };
+        updateRecBox(r.code);
+        return;
+      }
       S.takes[r.code] = { id: r.id, blob: r.blob, type: r.type, secs: r.secs, stopAt: r.stopAt, state: 'sending', saved: true };
       sendTake(r.code, 0);
     });
@@ -949,6 +977,7 @@ function renderResults(app){
   app.innerHTML = h;
   document.querySelectorAll('img.qfig, img.crop').forEach(function(im){ im.onclick=function(){ zoom(im.getAttribute('src')); }; });
   document.querySelectorAll('audio[data-code]').forEach(function(au){ audioSrc(au.dataset.code, au); });
+  pollResults();
   var ag = el('again');
   if (ag) ag.onclick = function(){
     ag.disabled = true; ag.textContent = 'Opening the start screen';
@@ -1192,7 +1221,7 @@ function resultCard(q){
   var answered = isAnswered(q);
   var mine = (q.typed_text && String(q.typed_text).trim()) ? q.typed_text
            : ((q.transcript && String(q.transcript).trim()) ? q.transcript : '');
-  var h = '<div class="card" id="r-' + esc(q.code) + '">'
+  var h = '<div class="card" id="r-' + esc(q.code) + '" data-sig="' + esc(resSig(q)) + '">'
         + '<div class="row"><span class="pill">' + esc(posOf(q.code)) + '</span>'
         + (answered ? '' : '<span class="pill">not attempted</span>') + '</div>'
         + '<div class="stem">' + esc(q.stem) + '</div>';
@@ -1214,7 +1243,44 @@ function resultCard(q){
   }
   h += '<h3 class="blk">Correct answer and explanation</h3>' + correctLine(q)
      + (q.explanation ? '<p class="ans">' + esc(q.explanation) + '</p>' : '');
+  var cs = q.crops || [];
+  if (cs.length) {
+    h += '<div class="strip">' + cs.map(function(c){
+      var p = (c && c.path) ? c.path : c;
+      var pg = (c && c.page) ? ('Book page ' + c.page) : 'Book page';
+      return '<img class="crop" loading="eager" decoding="async" src="' + esc(DB.pages + p) + '" alt="' + esc(pg) + '">';
+    }).join('') + '</div>';
+  }
   return h + '</div>';
+}
+function resSig(q){
+  return [q.transcript || '', feedbackText(q.feedback) || '', q.is_correct, q.grade_status || '', q.typed_text || ''].join('|');
+}
+function transcriptPending(){
+  return allQuestions().some(function(q){
+    return !!(q.recording && q.recording.path) && !(q.transcript && String(q.transcript).trim());
+  });
+}
+function pollResults(){
+  if (S.resPoll) return;
+  S.resPoll = setInterval(function(){
+    if (S.screen !== 'results' || !S.token) { clearInterval(S.resPoll); S.resPoll = null; return; }
+    if (!transcriptPending()) { clearInterval(S.resPoll); S.resPoll = null; return; }
+    rpc(RPC.results, { p_token: S.token }).then(function(d){
+      if (!d || !d.sections) return;
+      S.sections = d.sections;
+      allQuestions().forEach(function(q){
+        var node = el('r-' + q.code);
+        if (!node) return;
+        if (node.getAttribute('data-sig') === resSig(q)) return;
+        var tmp = document.createElement('div');
+        tmp.innerHTML = resultCard(q);
+        node.replaceWith(tmp.firstChild);
+      });
+      document.querySelectorAll('img.qfig, img.crop').forEach(function(im){ if (!im.onclick) im.onclick = function(){ zoom(im.getAttribute('src')); }; });
+      document.querySelectorAll('audio[data-code]').forEach(function(au){ if (!au.getAttribute('src')) audioSrc(au.dataset.code, au); });
+    }).catch(function(){});
+  }, 8000);
 }
 function resultsGrid(){
   var h = '<div class="card"><h2>All questions</h2><p class="sub">' + answeredTotal() + ' of ' + allQuestions().length
