@@ -45,6 +45,8 @@ textarea{width:100%;min-height:104px;border:1px solid var(--line);border-radius:
 .gq.part{background:#fff4e5;border-color:#f3d9ac;color:#7c2d12;font-weight:600}
 .gq.cur{outline:2px solid var(--blue);outline-offset:1px}
 .gq.up{opacity:.6}
+.blk{margin:16px 0 4px;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:#5a6673}
+.ans{margin:6px 0;line-height:1.5}
 .gsec{margin:16px 0 2px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#5a6673}
 .gsec .muted{text-transform:none;letter-spacing:0;font-weight:400}
 .sheet .gq{min-height:46px;font-size:15px}
@@ -1158,6 +1160,83 @@ function renderSections(app){
   var ca = el('closea');
   if (ca) ca.onclick = abandonCurrent;
 }
+
+/* ---------- results: the page he actually reads ---------- */
+function correctLine(q){
+  var lab = q.correct_option || '';
+  var txt = '';
+  (q.options || []).forEach(function(o){ if (o && (o.label === lab || o.text === lab)) txt = o.text || ''; });
+  if (!lab && !txt) return '';
+  if (txt) return '<p class="ans"><b>' + esc(lab) + '.</b> ' + esc(txt) + '</p>';
+  return '<p class="ans"><b>' + esc(lab) + '</b></p>';
+}
+function resultCard(q){
+  var answered = isAnswered(q);
+  var mine = (q.typed_text && String(q.typed_text).trim()) ? q.typed_text
+           : ((q.transcript && String(q.transcript).trim()) ? q.transcript : '');
+  var h = '<div class="card" id="r-' + esc(q.code) + '">'
+        + '<div class="row"><span class="pill">' + esc(posOf(q.code)) + '</span>'
+        + (answered ? '' : '<span class="pill">not attempted</span>') + '</div>'
+        + '<div class="stem">' + esc(q.stem) + '</div>';
+  if (q.figure_path) h += '<img class="qfig" loading="lazy" src="' + esc(DB.figures + q.figure_path) + '" alt="Figure for this question">';
+  if (answered) {
+    h += '<h3 class="blk">Your answer</h3>';
+    if (mine) h += '<p class="ans">' + esc(mine) + '</p>';
+    else if (q.selected) h += '<p class="ans">Option ' + esc(q.selected) + '</p>';
+    else h += '<p class="ans muted">Nothing was written for this one.</p>';
+    if (q.recording && q.recording.path) h += '<div><audio controls preload="none" data-code="' + esc(q.code) + '"></audio></div>';
+    h += '<h3 class="blk">Personalized feedback</h3>';
+    var fb = feedbackText(q.feedback);
+    h += fb ? '<p class="ans">' + esc(fb) + '</p>'
+            : '<p class="ans muted">No feedback was written for this answer.</p>';
+  }
+  h += '<h3 class="blk">Correct answer and explanation</h3>' + correctLine(q)
+     + (q.explanation ? '<p class="ans">' + esc(q.explanation) + '</p>' : '');
+  return h + '</div>';
+}
+function resultsGrid(){
+  var h = '<div class="card"><h2>All questions</h2><p class="sub">' + answeredTotal() + ' of ' + allQuestions().length
+        + ' answered. Green is attempted, white is not. Tap a number to go to its result.</p>';
+  (S.sections || []).forEach(function(sec, si){
+    var qs = sec.questions || []; if (!qs.length) return;
+    h += '<h3 class="gsec">' + esc(secTitle(sec)) + ' <span class="muted">' + countIn(sec) + ' of ' + qs.length + '</span></h3><div class="grid">';
+    qs.forEach(function(q){
+      h += '<button class="gq ' + (isAnswered(q) ? 'done' : '') + '" data-rgo="' + esc(q.code) + '">' + esc(posOf(q.code)) + '</button>';
+    });
+    h += '</div>';
+  });
+  return h + '</div>';
+}
+function renderResults(app){
+  var att = [], un = [];
+  (S.sections || []).forEach(function(sec){
+    (sec.questions || []).forEach(function(q){ (isAnswered(q) ? att : un).push(q); });
+  });
+  var h = '<h1>Results</h1><p class="sub">' + esc((S.test && S.test.title) || '') + ' \u00b7 ' + esc(DB.name) + '</p>';
+  h += resultsGrid();
+  h += '<h2 class="gsec">Attempted <span class="muted">' + att.length + ' of ' + (att.length + un.length) + '</span></h2>';
+  att.forEach(function(q){ h += resultCard(q); });
+  h += '<h2 class="gsec">Not attempted <span class="muted">' + un.length + '</span></h2>';
+  un.forEach(function(q){ h += resultCard(q); });
+  h += '<div class="card"><h2>What next</h2>'
+     + '<p><button class="primary big" id="again">Start a new attempt</button></p>'
+     + '<p class="sub">A new attempt starts fresh. This result stays as it is.</p>'
+     + '<p><button class="ghost big" id="other">Go to the other test</button></p></div>';
+  app.innerHTML = h;
+  document.querySelectorAll('img.qfig').forEach(function(im){ im.onclick = function(){ zoom(im.getAttribute('src')); }; });
+  document.querySelectorAll('audio[data-code]').forEach(function(au){ audioSrc(au.dataset.code, au); });
+  document.querySelectorAll('[data-rgo]').forEach(function(b){
+    b.onclick = function(){ var t = el('r-' + b.dataset.rgo); if (t) t.scrollIntoView({ block:'start' }); };
+  });
+  var ag = el('again');
+  if (ag) ag.onclick = function(){ ag.disabled = true; ag.textContent = 'Opening'; S.token = null; S.mode = null; S.attempt = null; S.sections = []; S.answers = {}; S.byCode = {}; S.takes = {}; S.rec = null; S.screen = 'start'; loadAttempts().then(function(){ render(); }).catch(function(){ render(); }); };
+  var ot = el('other');
+  if (ot) ot.onclick = function(){
+    ot.disabled = true; ot.textContent = 'Looking for the other test';
+    otherSlug(function(slug){ if (slug) location.href = 'test2.html?test=' + encodeURIComponent(slug) + '&name=' + encodeURIComponent(DB.name); else { ot.disabled = false; ot.textContent = 'No other test'; } });
+  };
+}
+
 boot();
 </script>
 </body></html>
