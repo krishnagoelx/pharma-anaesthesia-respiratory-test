@@ -6,22 +6,21 @@ function $(s, r) { return (r || document).querySelector(s); }
 function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 function fxhtml(t) {
   var s = esc(t).replace(/^Model answer\.\s*/i, '').replace(/^Full explanation\.?\s*/i, '');
-  s = s.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
-  var parts = s.split(/\n\s*\n/);
-  if (parts.length < 2) {
-    var sent = s.split(/(?<=\.)\s+(?=[A-Z])/);
-    if (sent.length >= 4) {
-      var mid = Math.ceil(sent.length / 2);
-      parts = [sent.slice(0, mid).join(' '), sent.slice(mid).join(' ')];
-    }
-  }
-  return parts.map(function (p) { return '<p>' + p + '</p>'; }).join('');
+  s = s.replace(/\*\*(.+?)\*/g, '<b>$1</b>');
+  var out = [];
+  s.split(/\n\s*\n/).forEach(function (blk) {
+    blk = blk.trim(); if (!blk) return;
+    var sent = blk.split(/(?<=\.)\s+(?=[A-Z(])/);
+    for (var i = 0; i < sent.length; i += 2) out.push(sent.slice(i, i + 2).join(' '));
+  });
+  return out.map(function (p) { return '<p>' + p + '</p>'; }).join('');
 }
 function state() { try { return JSON.parse(localStorage.getItem(LS) || 'null'); } catch (e) { return null; } }
 function allSubmitted(st) { return st && st.sid && st.sec && st.sec.S1 && st.sec.S1.submitted; }
 function secDone(st, q) { var k = q.topic === 'A' ? 'S2' : 'S3'; return !!(st.sec && st.sec[k] && st.sec[k].submitted); }
 var css = document.createElement('style');
 css.textContent = '#resbar{position:fixed;left:0;right:0;bottom:0;background:#1f6feb;color:#fff;padding:12px 16px;z-index:20;text-align:center;font-size:16px}#resbar button{background:#fff;color:#1f6feb;border:0;border-radius:8px;padding:10px 16px;font-size:16px;font-weight:bold}#res{position:fixed;inset:0;background:#f4f6f8;z-index:30;overflow:auto;padding:0 0 60px}#res .rt{position:sticky;top:0;background:#fff;border-bottom:1px solid #d0d7de;padding:8px 12px;display:flex;gap:8px;align-items:center;z-index:5}#res .rt button{padding:6px 10px;min-height:38px;font-size:14px}#res .rb{max-width:760px;margin:0 auto;padding:10px 12px}#res .rc{background:#fff;border:1px solid #d0d7de;border-radius:10px;padding:12px;margin:12px 0;scroll-margin-top:58px}#res .bd{display:inline-block;font-size:12px;border-radius:10px;padding:2px 8px;margin-right:4px;background:#e8ebef}#res .b-bonus{background:#fff3cd}#res .v-ok{color:#1a7f37;font-weight:bold}#res .v-bad{color:#cf222e;font-weight:bold}#res .v-mid{color:#9a6700;font-weight:bold}#res .cr{min-height:30px}#res img{max-width:100%;border:1px solid #d0d7de;border-radius:6px;margin:6px 0}#res .ng{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px;margin:8px 0}#res .ng button{min-height:40px;padding:0;border-radius:8px;border:2px solid transparent;color:#fff;font-size:14px}#res .g-ok{background:#1a7f37}#res .g-bad{background:#cf222e}#res .g-mid{background:#9a6700}#res .g-wait{background:#8c959f}#res .g-bon{background:#6e7781}#res .fx{background:#eef6ff;border-radius:10px;padding:2px 12px;margin:8px 0;line-height:1.5}#res table{border-collapse:collapse;width:100%}#res td,#res th{border-bottom:1px solid #e1e4e8;padding:6px;text-align:left;font-size:14px}';
+css.textContent += '#res .cstrip{display:flex;gap:10px;overflow-x:auto;-webkit-overflow-scrolling:touch;scroll-snap-type:x mandatory;padding:2px 2px 8px;margin:6px 0}#res .cstrip .cr{flex:0 0 auto;width:168px;scroll-snap-align:start;margin:0}#res .cstrip .cr img{width:168px;height:auto;margin:0;border-radius:10px;border:1px solid #e3e6ea}#res .cstrip::-webkit-scrollbar{height:0}';
 document.head.appendChild(css);
 var G = null, grading = 'pending', open = false, timer = null;
 function mcqList() { return (window.__pt && window.__pt.mcqs) || []; }
@@ -101,10 +100,10 @@ function card(i, st) {
     }
   }
   h += fb;
-  if (window.EXPL && window.EXPL[i.id]) h += '<div class="fx"><b>The answer and why</b>' + fxhtml(window.EXPL[i.id]) + '</div>';
+  if (window.EXPL && window.EXPL[i.id]) h += '<div class="fx"><b>Answer and explanation</b>' + fxhtml(window.EXPL[i.id]) + '</div>';
   h += '<p class="muted"><b>Book:</b> ' + esc(b.src) + '</p>';
   if (b.note) h += '<p class="muted">' + esc(b.note) + '</p>';
-  if (b.crops && b.crops.length) { b.crops.forEach(function (c) { h += '<div class="cr" data-crop="' + c + '"><span class="muted">Book page</span></div>'; }); h += '<p class="zoomhint">Tap a page to open it full screen, pinch or double tap to zoom.</p>'; }
+  if (b.crops && b.crops.length) { h += '<div class="cstrip">'; b.crops.forEach(function (c) { h += '<div class="cr" data-crop="' + c + '"><span class="muted">Book page</span></div>'; }); h += '</div><p class="zoomhint">' + (b.crops.length > 1 ? 'Swipe the pages sideways. ' : '') + 'Tap a page to open it full screen, pinch or double tap to zoom.</p>'; }
   else h += '<p class="muted">Not found in the book.</p>';
   return h + '</div>';
 }
