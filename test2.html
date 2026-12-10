@@ -419,6 +419,9 @@ function recBox(q){
             ? '<button data-act="resume" data-code="' + esc(q.code) + '">Resume</button>'
             : '<button data-act="pause" data-code="' + esc(q.code) + '">Pause</button>')
        + ' <button class="green" data-act="finish" data-code="' + esc(q.code) + '">Finish recording</button></div>';
+  } else if (a.sendError) {
+    h += '<div class="rec"><button class="primary" data-act="start" data-code="' + esc(q.code) + '">Record again</button>'
+       + '<span class="err">Your recording did not upload. ' + esc(a.sendError) + '</span></div>';
   } else if (t && t.state === 'ready') {
     h += '<div class="rec"><button class="green" data-act="send" data-code="' + esc(q.code) + '">Send this answer</button>'
        + '<button data-act="start" data-code="' + esc(q.code) + '">Re-record</button>'
@@ -434,9 +437,6 @@ function recBox(q){
   } else if (a.pending) {
     h += '<div class="rec"><button class="primary" data-act="start" data-code="' + esc(q.code) + '">Record again</button>'
        + '<span class="err">The last recording did not send. Please record it again.</span></div>';
-  } else if (a.sendError) {
-    h += '<div class="rec"><button class="primary" data-act="start" data-code="' + esc(q.code) + '">Record again</button>'
-       + '<span class="err">Your recording did not upload. ' + esc(a.sendError) + '</span></div>';
   } else {
     h += '<div class="rec"><button class="primary" data-act="start" data-code="' + esc(q.code) + '">Start recording</button>'
        + '<span class="muted">or type above</span></div>';
@@ -544,7 +544,7 @@ function sendTake(code, attemptNo){
   t.blob.arrayBuffer().then(function(buf){
     return sha256hex(buf).then(function(sha){
       return rpc(RPC.upload, { p_token: S.token, p_question_code: code, p_mime: t.type }).then(function(u){
-        if (!u || !u.storage_path) throw new Error('no upload path');
+        if (!u || !u.storage_path) throw new Error('the server did not give an upload path for this question');
         var put = function(){
           return fetch(DB.url + '/storage/v1/object/recordings/' + u.storage_path, {
             method: 'POST',
