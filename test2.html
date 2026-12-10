@@ -511,7 +511,7 @@ function recBox(q){
     h += '<div class="rec"><button data-act="start" data-code="' + esc(q.code) + '">Record again</button>'
        + '<span class="' + (a.txFailed && !a.transcript ? 'err' : 'muted') + '">' + (a.transcript ? 'Recording saved. Written down.'
             : (a.txFailed ? 'The written copy did not arrive. Your recording is saved - record again if you want it written down.'
-            : 'Recording saved. Writing it down - <b class="timer" id="tx-' + esc(q.code) + '">' + fmtSec(a.uploaded_at ? (Date.now() - a.uploaded_at) / 1000 : 0) + '</b> so far. You can carry on with other questions.')) + '</span></div>'
+            : 'Recording saved. Writing it down - <b class="timer" id="tx-' + esc(q.code) + '">' + fmtSec(a.uploaded_at ? (Date.now() - a.uploaded_at) / 1000 : 0) + '</b> since your recording was saved. You can carry on with other questions.')) + '</span></div>'
        + '<div id="pa-' + esc(q.code) + '"><audio controls preload="none" data-code="' + esc(q.code) + '"></audio></div>';
   } else if (a.pending) {
     h += '<div class="rec"><button class="primary" data-act="start" data-code="' + esc(q.code) + '">Record again</button>'
@@ -678,18 +678,23 @@ function sendTake(code, attemptNo){
 /* The transcript arrives after the send. It fills the box only if she has not written anything. */
 /* One ticker for every answer that is still waiting to be written down, so a second recording
    cannot stop the first one counting and nothing stalls at 0:00 while she is on another question. */
+/* The written copy has a hard deadline. Past it the page stops waiting, keeps the audio,
+   and offers Record again. 240 seconds: a normal answer lands in under a minute, and this
+   covers a queued backlog without leaving her watching a number that never ends. */
+var TX_DEADLINE = 240;
 function startTxTicker(){
   if (S.txTick) return;
   S.txTick = setInterval(function(){
     var pending = false;
     Object.keys(S.answers || {}).forEach(function(c){
       var a = S.answers[c] || {};
-      if (!a.uploaded_at || a.transcript) return;
+      if (!a.uploaded_at || a.transcript || a.txFailed) return;
+      var s = (Date.now() - a.uploaded_at) / 1000;
+      if (s >= TX_DEADLINE) { txStalled(c); return; }
       pending = true;
       var e = el('tx-' + c);
       if (!e) return;
-      var s = (Date.now() - a.uploaded_at) / 1000;
-      e.textContent = fmtSec(s) + (s > 120 ? ' - still running, keep working on other questions' : '');
+      e.textContent = fmtSec(s);
     });
     if (!pending) { clearInterval(S.txTick); S.txTick = null; }
   }, 1000);
@@ -709,7 +714,11 @@ function pollTranscript(code, n){
   rpc(RPC.paper, { p_token: S.token }).then(function(d){
     var found = null;
     (d && d.sections || []).forEach(function(sec){ (sec.questions||[]).forEach(function(q){ if (q.code === code) found = q; }); });
-    if (!found || !found.transcript) { setTimeout(function(){ pollTranscript(code, n + 1); }, (n < 30 ? 2000 : 5000)); return; }
+    if (!found || !found.transcript) {
+      var ax = S.answers[code] || {};
+      if (ax.uploaded_at && (Date.now() - ax.uploaded_at) / 1000 >= TX_DEADLINE) { txStalled(code); return; }
+      setTimeout(function(){ pollTranscript(code, n + 1); }, (n < 30 ? 2000 : 5000)); return;
+    }
     var a = S.answers[code] || {};
     var box = document.querySelector('textarea[data-code="' + code + '"]');
     a.transcript = found.transcript;
