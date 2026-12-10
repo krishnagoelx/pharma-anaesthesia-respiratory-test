@@ -20,11 +20,11 @@ function compute(st) {
   var items = [];
   mcqList().forEach(function (q) {
     var ch = st.mcq && st.mcq[q.id], b = bm(q.id);
-    items.push({ id: q.id, kind: 'mcq', q: q, b: b, score: ch === q.ci ? 1 : 0, max: 1, ans: ch, n: items.length + 1 });
+    items.push({ id: q.id, kind: 'mcq', q: q, b: b, score: ch === q.ci ? 1 : 0, max: 1, ans: ch, n: items.length + 1, att: ch != null });
   });
   spoken().forEach(function (q) {
     var b = bm(q.id), g = G && G.q && G.q[q.id];
-    items.push({ id: q.id, kind: 'w', q: q, b: b, g: g, score: g ? g.score : null, max: g ? g.max : null, n: items.length + 1 });
+    items.push({ id: q.id, kind: 'w', q: q, b: b, g: g, score: g ? g.score : null, max: g ? g.max : null, n: items.length + 1, att: !!(g || (st.sec && st.sec[q.topic === 'A' ? 'S2' : 'S3'] && st.sec[q.topic === 'A' ? 'S2' : 'S3'].submitted)) });
   });
   return items;
 }
@@ -82,6 +82,16 @@ function card(i, st) {
     }
   }
   h += fb;
+  if (i.kind === 'w' && q.keys && q.keys.length) {
+    var hit = {};
+    if (i.g && i.g.hits) i.g.hits.forEach(function (x) { hit[String(x).toLowerCase()] = 1; });
+    var rows = q.keys.map(function (k) {
+      var got = null;
+      if (i.g) { got = hit[String(k.l).toLowerCase()] ? k.m : 0; }
+      return '<tr><td>' + esc(k.l) + '</td><td>' + k.m + '</td><td>' + (got == null ? '<span class="muted">pending</span>' : (got ? '<span class="v-ok">' + got + '</span>' : '<span class="v-bad">0</span>')) + '</td></tr>';
+    }).join('');
+    h += '<div class="fx"><b>How this answer is marked, out of ' + (q.pts || 10) + '</b><table><tr><th>Key point from the book</th><th>Marks</th><th>You</th></tr>' + rows + '<tr><td>Accuracy: nothing that contradicts the book</td><td>' + (q.acc || 2) + '</td><td>' + (i.g ? '<span class="muted">in score</span>' : '<span class="muted">pending</span>') + '</td></tr><tr><td>Coverage: every part of the question answered</td><td>' + (q.cov || 2) + '</td><td>' + (i.g ? '<span class="muted">in score</span>' : '<span class="muted">pending</span>') + '</td></tr></table></div>';
+  }
   if (window.EXPL && window.EXPL[i.id]) h += '<div class="fx"><b>' + (i.kind === 'mcq' ? 'The topic and the reasoning' : 'Model answer and reasoning') + '</b><p>' + esc(window.EXPL[i.id]) + '</p></div>';
   h += '<p class="muted"><b>Book:</b> ' + esc(b.src) + '</p>';
   if (b.note) h += '<p class="muted">' + esc(b.note) + '</p>';
@@ -92,8 +102,11 @@ function card(i, st) {
 function draw() {
   var st = state(), el = $('#res'); if (!el || !st) return;
   var scrollY = el.scrollTop, items = compute(st), s = summary(items);
-  var nav = '<div class="ng">' + items.map(function (i, n) { return '<button class="' + cls(i) + '" data-g="' + i.id + '">' + (n + 1) + '</button>'; }).join('') + '</div><div class="muted">Numbered in the same order as the paper. Green good, amber partial, red low, grey waiting or bonus.</div>';
-  el.innerHTML = '<div class="rt"><button id="rclose">← Back</button><b>Results</b></div><div class="rb">' + sumHtml(s) + '<div class="rc"><h2>Questions</h2>' + nav + '</div>' + items.map(function (i) { return card(i, st); }).join('') + '</div>';
+  function grid(list) { return '<div class="ng">' + list.map(function (i) { return '<button class="' + cls(i) + '" data-g="' + i.id + '">' + i.n + '</button>'; }).join('') + '</div>'; }
+  var att = items.filter(function (i) { return i.att; }), no = items.filter(function (i) { return !i.att; });
+  var head = '<div class="rc"><h2>Answered</h2><p class="muted">' + att.length + ' answered, ' + no.length + ' not answered. Numbers match the paper. Green good, amber partial, red low, grey waiting or bonus.</p>' + grid(att) + '</div>';
+  if (no.length) head += '<div class="rc"><h2>Not answered</h2><p class="muted">' + no.length + ' left blank.</p>' + grid(no) + '</div>';
+  el.innerHTML = '<div class="rt"><button id="rclose">← Back</button><b>Results</b></div><div class="rb">' + sumHtml(s) + head + att.map(function (i) { return card(i, st); }).join('') + (no.length ? '<div class="rc"><h2>Questions you did not answer</h2><p class="muted">Shown with the answer and the explanation, so you can learn them.</p></div>' + no.map(function (i) { return card(i, st); }).join('') : '') + '</div>';
   $('#rclose').onclick = close;
   el.querySelectorAll('[data-g]').forEach(function (b) { b.onclick = function () { var t = $('#rq-' + b.dataset.g); if (t) t.scrollIntoView(); }; });
   el.scrollTop = scrollY; cropWire();
