@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Test A - database build</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;margin:0;background:#f4f6f8;color:#111;-webkit-text-size-adjust:100%}
+header{position:sticky;top:0;background:#ffffffd9;backdrop-filter:blur(20px);border-bottom:1px solid #e3e6ea;padding:12px 16px;font-weight:600}
+.wrap{max-width:760px;margin:0 auto;padding:12px 12px 60px}
+.sec{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:#5c6670;margin:18px 4px 6px}
+.card{background:#fff;border:1px solid #e3e6ea;border-radius:14px;padding:14px;margin:10px 0;box-shadow:0 1px 2px #0000000d}
+.bd{display:inline-block;font-size:12px;border-radius:10px;padding:2px 8px;margin:0 4px 6px 0;background:#e8ebef;color:#37414a}
+.ok{color:#1a7f37;font-weight:600}.bad{color:#cf222e}
+.opt{padding:4px 0;line-height:1.4}
+.strip{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 8px}
+.strip img{width:168px;height:auto;border-radius:10px;border:1px solid #e3e6ea;scroll-snap-align:start}
+.muted{color:#5c6670;font-size:14px;line-height:1.45}
+.fx{background:#eef6ff;border-radius:12px;padding:4px 12px;margin:8px 0;line-height:1.5}
+.fx p{margin:8px 0}
+</style></head><body>
+<header id="hd">Loading from the database...</header>
+<div class="wrap" id="app"><p class="muted">Reading the test from the database.</p></div>
+<script>
+var SUPABASE = 'https://phrvbgsrphliofmjiiel.supabase.co';
+var KEY = 'sb_publishable_0NygMfSr7TJEUomgjAEYhw_Jm2dEJ5d';
+var CROP_BASE = 'https://krishnagoelx.github.io/pharma-anaesthesia-respiratory-test/';
+function api(path) {
+  return fetch(SUPABASE + '/rest/v1/' + path, { headers: { apikey: KEY, Authorization: 'Bearer ' + KEY } })
+    .then(function (r) { if (!r.ok) throw new Error(path.split('?')[0] + ' returned ' + r.status); return r.json(); });
+}
+function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function paras(t) {
+  return String(t || '').split(/\n\s*\n/).filter(Boolean).map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('');
+}
+var slug = new URLSearchParams(location.search).get('test') || 'pharma-anaesthesia-respiratory-a';
+api('tests?slug=eq.' + encodeURIComponent(slug) + '&select=id,slug,title,version,duration_minutes,allow_overtime,config').then(function (tests) {
+  if (!tests.length) throw new Error('No test with slug ' + slug);
+  var t = tests[0];
+  return Promise.all([
+    api('test_sections?test_id=eq.' + t.id + '&select=id,position,title,answer_kind&order=position'),
+    api('questions?test_id=eq.' + t.id + '&select=id,section_id,position,code,kind,stem,level,source_page_from,source_page_to,explanation&order=position'),
+    api('question_options?select=question_id,position,label,text,is_correct&order=position'),
+    api('question_crops?select=question_id,crop_id,position&order=position'),
+    api('crops?select=id,storage_path,page_no')
+  ]).then(function (r) { return { t: t, sections: r[0], qs: r[1], opts: r[2], links: r[3], crops: r[4] }; });
+}).then(function (d) {
+  var optBy = {}, pathBy = {}, cropBy = {}, linked = 0;
+  d.opts.forEach(function (o) { (optBy[o.question_id] = optBy[o.question_id] || []).push(o); });
+  d.crops.forEach(function (c) { pathBy[c.id] = c.storage_path; });
+  d.links.forEach(function (l) {
+    var p = pathBy[l.crop_id];
+    if (p) { (cropBy[l.question_id] = cropBy[l.question_id] || []).push(p); linked++; }
+  });
+  var withExpl = d.qs.filter(function (q) { return q.explanation && q.explanation.trim(); }).length;
+  document.getElementById('hd').textContent = d.t.title;
+  var h = '<p class="muted">' + esc(d.t.slug) + ', version ' + esc(d.t.version) + ', ' + esc(d.t.duration_minutes) + ' minutes' + (d.t.allow_overtime ? ' with overtime' : '') + '. '
+    + d.sections.length + ' sections, ' + d.qs.length + ' questions, ' + d.opts.length + ' options, ' + withExpl + ' explanations, ' + linked + ' question-crop links. Read live from the database.</p>';
+  d.sections.forEach(function (s) {
+    var qs = d.qs.filter(function (q) { return q.section_id === s.id; });
+    h += '<div class="sec">' + esc(s.title) + ' - ' + esc(s.answer_kind) + ' - ' + qs.length + ' questions</div>';
+    qs.forEach(function (q) {
+      h += '<div class="card"><div><span class="bd">' + esc(q.code) + '</span><span class="bd">' + esc(q.kind) + '</span><span class="bd">level ' + esc(q.level) + '</span><span class="bd">page ' + esc(q.source_page_from) + '</span></div>';
+      h += '<p><b>' + esc(q.stem) + '</b></p>';
+      (optBy[q.id] || []).forEach(function (o) {
+        h += '<div class="opt' + (o.is_correct ? ' ok' : '') + '">' + esc(o.label) + '. ' + esc(o.text) + (o.is_correct ? ' (correct)' : '') + '</div>';
+      });
+      if (q.explanation) h += '<div class="fx"><b>Answer and explanation</b>' + paras(q.explanation) + '</div>';
+      var cs = cropBy[q.id] || [];
+      if (cs.length) {
+        h += '<div class="strip">' + cs.map(function (p) {
+          return '<img src="' + esc(CROP_BASE + p) + '" alt="Book crop" loading="eager" decoding="async" onerror="this.style.display=(\'none\')">';
+        }).join('') + '</div>';
+      }
+      h += '</div>';
+    });
+  });
+  h += '<p class="muted">Old pages a.html and b.html are untouched and stay as the fallback until the database pages are proven.</p>';
+  document.getElementById('app').innerHTML = h;
+}).catch(function (e) {
+  document.getElementById('hd').textContent = 'Database read failed';
+  document.getElementById('app').innerHTML = '<div class="card"><b class="bad">' + esc(e.message) + '</b><p class="muted">The old pages a.html and b.html still work.</p></div>';
+});
+</script>
+</body></html>
