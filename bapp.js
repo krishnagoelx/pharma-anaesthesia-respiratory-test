@@ -16,7 +16,7 @@ function buildMcqs() {
   return window.MCQ.map(function (r, i) {
     var rest = r[5].slice(1), pos = posFor(r[0]);
     var arr = rest.slice(); arr.splice(pos, 0, r[5][0]);
-    return { id: r[0], topic: r[1], q: r[4], o: arr, ci: pos, x: r[6], img: r[7] || '', pages: r[3] };
+    return { id: r[0], topic: r[1], level: r[2], q: r[4], o: arr, ci: pos, x: r[6], why: r[6], img: r[7] || '', pages: r[3] };
   });
 }
 var mcqs = buildMcqs();
