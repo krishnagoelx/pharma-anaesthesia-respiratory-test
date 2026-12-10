@@ -106,6 +106,7 @@ audio{width:100%;margin-top:8px}
 function figBase(p){ return String(p||'').split('/').pop(); }
 function qfigSrc(p){ return DB.figs + figBase(p); }
 function qfigFallback(im){ var fb = im.getAttribute('data-fb'); if (fb && im.src !== fb) { im.src = fb; } }
+var CROPS = 'https://phrvbgsrphliofmjiiel.supabase.co/storage/v1/object/public/figures/crops/';
 var DB = {
   url: 'https://phrvbgsrphliofmjiiel.supabase.co',
   key: 'sb_publishable_0NygMfSr7TJEUomgjAEYhw_Jm2dEJ5d',
@@ -1070,7 +1071,8 @@ function resultCard(q){
   if (cs.length) {
     h += '<div class="strip">'+cs.map(function(c){
       var p = c.path || c;
-      return '<img class="crop" loading="lazy" src="'+esc(DB.pages+p)+'" alt="Book page">';
+      var cnm2 = String(p).split('/').pop();
+      return '<img class="crop" loading="lazy" src="'+esc(CROPS+cnm2)+'" data-full="'+esc(CROPS+cnm2)+'" alt="Book page">';
     }).join('')+'</div>';
   }
   return h+'</div>';
@@ -1304,7 +1306,8 @@ function resultCard(q){
     h += '<div class="stripwrap"><div class="strip">' + cs.map(function(c){
       var p = (c && c.path) ? c.path : c;
       var pg = (c && c.page) ? ('Book page ' + c.page) : 'Book page';
-      return '<img class="crop" loading="lazy" decoding="async" src="' + esc(DB.pages + p) + '" alt="' + esc(pg) + '">';
+      var cnm = String(p).split('/').pop();
+      return '<img class="crop" loading="lazy" decoding="async" src="' + esc(CROPS + cnm) + '" data-full="' + esc(CROPS + cnm) + '" alt="' + esc(pg) + '">';
     }).join('') + '</div><span class="swipehint">Swipe for more \u203a</span></div>';
   }
   return h + '</div>';
