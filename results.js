@@ -1,21 +1,4 @@
 (function () {
-var __DB = null;
-function __idb() { return new Promise(function (res, rej) { if (__DB) return res(__DB); var r = indexedDB.open('pt_audio', 1); r.onupgradeneeded = function () { try { r.result.createObjectStore('rec'); } catch (e) {} }; r.onsuccess = function () { __DB = r.result; res(__DB); }; r.onerror = function () { rej(r.error); }; }); }
-function idbPut(k, v) { return __idb().then(function (d) { return new Promise(function (res, rej) { var t = d.transaction('rec', 'readwrite'); t.objectStore('rec').put(v, k); t.oncomplete = res; t.onerror = function () { rej(t.error); }; }); }).catch(function () {}); }
-function idbGet(k) { return __idb().then(function (d) { return new Promise(function (res, rej) { var t = d.transaction('rec', 'readonly'), q = t.objectStore('rec').get(k); q.onsuccess = function () { res(q.result || null); }; q.onerror = function () { rej(q.error); }; }); }).catch(function () { return null; }); }
-var RECEIVER = 'https://script.google.com/macros/s/AKfycbyQYA1efSxQEuoLW81J7blYCU6RHRnlnGDs9UKIErHOnGSs-YLfQSJbhTV4JzRhyJYe/exec';
-var LS = 'pt2_state_v1';
-var BM = window.BOOKMAP || {};
-function $(s, r) { return (r || document).querySelector(s); }
-function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-function fxobj(e) {
-  if (e == null) return '';
-  if (typeof e === 'string') return fxhtml(e);
-  var h = '';
-  if (e.answer) h += '<p class="ans"><b>Answer.</b> ' + esc(e.answer) + '</p>';
-  if (e.explanation) h += fxhtml(e.explanation);
-  return h;
-}
 function fxhtml(t) {
   var s = esc(t).replace(/^Model answer\.\s*/i, '').replace(/^Full explanation\.?\s*/i, '');
   s = s.replace(/\*\*(.+?)\*/g, '<b>$1</b>');
@@ -113,6 +96,14 @@ function card(i, st) {
       fb += '</div>';
     }
   }
+  var recHtml = '';
+  if (i.kind === 'w') {
+    var ga = (G && G.q && G.q[i.id] && G.q[i.id].audio) || '';
+    recHtml = '<div class="myrec">' + (ga ? '<audio controls preload="metadata" src="' + esc(ga) + '"></audio>' : '<p class="muted">Your recording appears here once the attempt store is live. It is not kept on this phone.</p>') + '</div>';
+    var tr = G && G.q && G.q[i.id] && (G.q[i.id].transcript || G.q[i.id].answer);
+    recHtml += '<div class="tr">' + (tr ? '<b>What you said:</b> ' + esc(tr) : '<span class="muted">Transcription appears here with the grading.</span>') + '</div>';
+  }
+  h += recHtml;
   h += fb;
   if (i.kind === 'w') {
   h += '<div class="myrec" data-rec="' + i.id + '"><span class="muted">Loading your recording...</span></div>';  }
@@ -122,22 +113,6 @@ function card(i, st) {
   if (b.crops && b.crops.length) { h += '<div class="cstrip">'; b.crops.forEach(function (c) { h += '<div class="cr" data-crop="' + c + '"><span class="muted">Book page</span></div>'; }); h += '</div><p class="zoomhint">' + (b.crops.length > 1 ? 'Swipe the pages sideways. ' : '') + 'Tap a page to open it full screen, pinch or double tap to zoom.</p>'; }
   else h += '<p class="muted">Not found in the book.</p>';
   return h + '</div>';
-}
-function recWire() {
-  var el = $('#res'); if (!el) return;
-  var st = state(); if (!st) return;
-  [].slice.call(el.querySelectorAll('.myrec')).forEach(function (box) {
-    var qid = box.dataset.rec;
-    idbGet(st.sid + '|' + qid).then(function (blob) {
-      var g = G && G.q && G.q[qid], tr = g && (g.transcript || g.answer);
-      var h = '';
-      if (blob) { h += '<audio controls preload="none" src="' + URL.createObjectURL(blob) + '"></audio>'; }
-      else h += '<p class="muted">No recording saved on this device for this question.</p>';
-      if (tr) h += '<div class="tr"><b>Transcription:</b> ' + esc(tr) + '</div>';
-      else if (blob) h += '<p class="muted">Transcription appears here once this answer is graded.</p>';
-      box.innerHTML = h;
-    });
-  });
 }
 function draw() {
   var st = state(), el = $('#res'); if (!el || !st) return;
@@ -149,7 +124,7 @@ function draw() {
   el.innerHTML = '<div class="rt"><button id="rclose">← Back</button><b>Results</b></div><div class="rb">' + sumHtml(s) + head + att.map(function (i) { return card(i, st); }).join('') + (no.length ? '<div class="rc"><h2>Questions you did not answer</h2><p class="muted">Shown with the answer and the explanation, so you can learn them.</p></div>' + no.map(function (i) { return card(i, st); }).join('') : '') + '</div>';
   $('#rclose').onclick = close;
   el.querySelectorAll('[data-g]').forEach(function (b) { b.onclick = function () { var t = $('#rq-' + b.dataset.g); if (t) t.scrollIntoView(); }; });
-  el.scrollTop = scrollY; cropWire(); recWire();
+  el.scrollTop = scrollY; cropWire();
 }
 function rpost(o) { return fetch(RECEIVER, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(o), redirect: 'follow' }); }
 

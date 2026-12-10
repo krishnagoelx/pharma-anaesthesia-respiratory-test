@@ -1,25 +1,4 @@
 (function () {
-var __DB = null;
-function __idb() { return new Promise(function (res, rej) { if (__DB) return res(__DB); var r = indexedDB.open('pt_audio', 1); r.onupgradeneeded = function () { try { r.result.createObjectStore('rec'); } catch (e) {} }; r.onsuccess = function () { __DB = r.result; res(__DB); }; r.onerror = function () { rej(r.error); }; }); }
-function idbPut(k, v) { return __idb().then(function (d) { return new Promise(function (res, rej) { var t = d.transaction('rec', 'readwrite'); t.objectStore('rec').put(v, k); t.oncomplete = res; t.onerror = function () { rej(t.error); }; }); }).catch(function () {}); }
-function idbGet(k) { return __idb().then(function (d) { return new Promise(function (res, rej) { var t = d.transaction('rec', 'readonly'), q = t.objectStore('rec').get(k); q.onsuccess = function () { res(q.result || null); }; q.onerror = function () { rej(q.error); }; }); }).catch(function () { return null; }); }
-'use strict';
-var RECEIVER = 'https://script.google.com/macros/s/AKfycbyQYA1efSxQEuoLW81J7blYCU6RHRnlnGDs9UKIErHOnGSs-YLfQSJbhTV4JzRhyJYe/exec';
-var LS = 'ptB_state_v1';
-(function () { var c = document.createElement('style'); c.textContent = '.top{gap:8px}.top button{padding:6px 10px;min-height:38px;font-size:14px}.card{scroll-margin-top:60px}.navp{position:fixed;top:54px;left:0;right:0;max-height:70vh;overflow:auto;background:#fff;border-bottom:2px solid #1f6feb;box-shadow:0 8px 20px #0003;padding:10px 14px;z-index:9}.navp[hidden]{display:none}.navh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.navl{font-size:12px;color:#5c6670;margin-bottom:8px}.navl .qt{display:inline-block;width:14px;height:14px;min-height:0;padding:0;vertical-align:middle;margin:0 2px 0 8px}.navg{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px}.qt{min-height:40px;padding:0;border-radius:8px;font-size:14px;border:2px solid transparent}.qt.todo{background:#e8ebef;color:#1b1f24}.qt.done{background:#1a7f37;color:#fff}.qt.part{background:#f0b429;color:#1b1f24}.qt.cur{border-color:#1f6feb;box-shadow:0 0 0 2px #1f6feb}'; document.head.appendChild(c); })();
-var MAX_REC = 240; // seconds per spoken answer
-var P = [2,0,3,1,1,3,0,2,0,1,2,3,3,2,1,0];
-
-// ---------- data ----------
-var mcqs = window.MCQ.map(function (r, i) {
-  var opts = r[5].slice(0, 1), rest = r[5].slice(1), pos = P[i % 16];
-  var arr = rest.slice(); arr.splice(pos, 0, r[5][0]);
-  return { id: r[0], topic: r[1], q: r[4], o: arr, ci: pos, x: r[6], img: r[7] || '', pages: r[3] };
-});
-var short = window.SHORTQ, long_ = window.LONGQ;
-function written(topic) {
-  return short.filter(function (q) { return q.topic === topic; }).concat(long_.filter(function (q) { return q.topic === topic; }));
-}
 var SECTIONS = [
   { id: 'S1', title: 'Section 1: MCQs (Anaesthesia and Respiratory)', mins: 60, kind: 'mcq', desc: mcqs.length + ' multiple choice questions, marked automatically.' },
   { id: 'S2', title: 'Section 2: Anaesthesia, spoken answers', mins: 60, kind: 'w', topic: 'A', desc: 'Speak each answer aloud (about 2 to 4 minutes each). Typed backup is optional.' },
@@ -142,7 +121,6 @@ function startRec(s, q) {
       st.audio[q.id] = a; save();
       var name = a.n === 1 ? q.id : q.id + '_r' + a.n;
       blobs[q.id] = { blob: blob, type: type, ext: ext, name: name };
-      idbPut(st.sid + '|' + q.id, blob);
       audioCheck(blob).then(function (c) {
         if (!c) return;
         if (c.rms < 60) setStatus(q.id, '<span class="bad-t">That recording is almost silent (level ' + c.rms + '). Check the microphone is not covered, then record again.</span>');
