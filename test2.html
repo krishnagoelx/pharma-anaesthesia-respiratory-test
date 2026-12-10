@@ -45,6 +45,9 @@ textarea{width:100%;min-height:104px;border:1px solid var(--line);border-radius:
 .gq.part{background:#fff4e5;border-color:#f3d9ac;color:#7c2d12;font-weight:600}
 .gq.cur{outline:2px solid var(--blue);outline-offset:1px}
 .gq.up{opacity:.6}
+.gsec{margin:16px 0 2px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#5a6673}
+.gsec .muted{text-transform:none;letter-spacing:0;font-weight:400}
+.sheet .gq{min-height:46px;font-size:15px}
 .navbar{position:fixed;left:0;right:0;bottom:0;background:#ffffffef;backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px}
 .round{width:46px;height:46px;border-radius:23px;padding:0;font-size:17px;line-height:1}
 .sheet{position:fixed;inset:0;background:#0007;z-index:40;display:flex;align-items:flex-end}
@@ -329,7 +332,7 @@ function renderSection(app){
   var done = countIn(sec);
   var h = '<div class="top"><div class="bar"><button class="ghost" id="back">\u2190 Sections</button>'
         + '<span class="timer" id="tm">'+esc(S.left)+'</span>'
-        + '<button class="ghost" id="cnt">\u2630 '+done+'/'+qs.length+'</button></div></div>'
+        + '<button class="ghost" id="cnt">\u2630 All questions</button></div></div>'
         + '<h1>'+esc(secTitle(sec))+'</h1>';
   qs.forEach(function(q,i){ h += card(q,i); });
   h += '<div class="card"><button class="ghost big" id="back2">\u2190 Back to sections</button></div>'
@@ -358,7 +361,7 @@ function hash32(str){ var h = 2166136261 >>> 0; for (var i=0;i<str.length;i++){ 
 function card(q,i){
   var a = S.answers[q.code] || {};
   var h = '<div class="card" id="q-'+esc(q.code)+'">'
-        + '<div class="row"><span class="pill">'+esc(posOf(q.code))+'</span><span class="pill">'+esc(q.kind==='mcq'?'multiple choice':'spoken')+'</span></div>'
+        + '<div class="row"><span class="pill">'+esc(posOf(q.code))+'</span></div>'
         + '<div class="stem">'+esc(q.stem)+'</div>';
   if (q.figure_path) h += '<img class="qfig" loading="lazy" src="'+esc(DB.figures+q.figure_path)+'" alt="Figure for this question">';
   if (q.kind==='mcq') {
@@ -428,23 +431,29 @@ function posOf(code){
   return '';
 }
 function openGrid(){
-  var sec = S.sections[S.section] || { questions: [] };
-  var qs = sec.questions || [];
-  var h = '<div class="sheet" id="sheet"><div class="inner"><div class="spread"><h2>'+esc(secTitle(sec))+'</h2><button class="ghost" id="x">Close</button></div>'
-        + '<p class="sub">'+countIn(sec)+' of '+qs.length+' answered. Tap a number to go to it.</p><div class="grid">';
-  qs.forEach(function(q,i){
-    var cls = isAnswered(q) ? 'done' : '';
-    if (S.blobs[q.code] || (S.answers[q.code] && S.answers[q.code].uploading)) cls = 'up';
-    h += '<button class="gq '+cls+'" data-go="'+esc(q.code)+'">'+(i+1)+'</button>';
+  var all = allQuestions().length, did = answeredTotal();
+  var h = '<div class="sheet" id="sheet"><div class="inner"><div class="spread"><h2>All questions</h2><button class="ghost" id="x">Close</button></div>'
+        + '<p class="sub">'+did+' of '+all+' answered. Green is attempted, white is not. Tap a number to go to it.</p>';
+  (S.sections||[]).forEach(function(sec, si){
+    var qs = sec.questions || []; if (!qs.length) return;
+    h += '<h3 class="gsec">'+esc(secTitle(sec))+' <span class="muted">'+countIn(sec)+' of '+qs.length+'</span></h3><div class="grid">';
+    qs.forEach(function(q){
+      var cls = isAnswered(q) ? 'done' : '';
+      if (S.blobs[q.code] || (S.answers[q.code] && S.answers[q.code].uploading)) cls = 'up';
+      h += '<button class="gq '+cls+'" data-go="'+esc(q.code)+'" data-si="'+si+'">'+esc(posOf(q.code))+'</button>';
+    });
+    h += '</div>';
   });
-  h += '</div></div></div>';
+  h += '</div></div>';
   document.body.insertAdjacentHTML('beforeend', h);
   el('x').onclick = function(){ el('sheet').remove(); S.grid=false; };
   el('sheet').onclick = function(e){ if (e.target.id==='sheet') { e.target.remove(); S.grid=false; } };
   document.querySelectorAll('[data-go]').forEach(function(b){
     b.onclick = function(){
+      var si = +b.dataset.si, code = b.dataset.go;
       el('sheet').remove(); S.grid=false;
-      var t = el('q-'+b.dataset.go); if (t) t.scrollIntoView({ block:'start' });
+      S.section = si; S.screen = 'section'; render();
+      setTimeout(function(){ var t = el('q-'+code); if (t) t.scrollIntoView({ block:'start' }); }, 80);
     };
   });
 }
