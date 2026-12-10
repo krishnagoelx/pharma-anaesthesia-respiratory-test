@@ -1300,9 +1300,38 @@ new MutationObserver(function(){ document.querySelectorAll('textarea').forEach(g
     var p = document.createElement("p");
     p.innerHTML = '<button class="primary big" id="pdfbtn">Save as PDF</button>';
     host.insertBefore(p, host.firstChild);
-    document.getElementById("pdfbtn").onclick = function(){ window.print(); };
+    document.getElementById("pdfbtn").onclick = function(){ savePdf(this); };
   };
 })();
+
+
+/* ---------- Save as PDF: force every image to load before the print sheet ---------- */
+function prepImages(){
+  var imgs = [].slice.call(document.images || []);
+  var jobs = imgs.map(function(im){
+    try { im.loading = 'eager'; im.removeAttribute('loading'); } catch(e){}
+    if (im.dataset && im.dataset.src && !im.getAttribute('src')) im.src = im.dataset.src;
+    var done = new Promise(function(res){
+      if (im.complete && im.naturalWidth > 0) return res(true);
+      im.addEventListener('load', function(){ res(true); }, {once:true});
+      im.addEventListener('error', function(){ res(false); }, {once:true});
+    });
+    var dec = (typeof im.decode === 'function') ? im.decode().catch(function(){}) : Promise.resolve();
+    var t = new Promise(function(res){ setTimeout(function(){ res(false); }, 8000); });
+    return Promise.race([Promise.all([done, dec]).then(function(){ return true; }), t]);
+  });
+  return Promise.all(jobs);
+}
+window.prepImages = prepImages;
+function savePdf(btn){
+  if (btn && btn.getAttribute('data-busy')) return;
+  if (btn) { btn.setAttribute('data-busy','1'); btn.disabled = true; btn.textContent = 'Preparing the page...'; }
+  return prepImages().then(function(){
+    if (btn) { btn.disabled = false; btn.textContent = 'Save as PDF'; btn.removeAttribute('data-busy'); }
+    setTimeout(function(){ window.print(); }, 80);
+  });
+}
+window.savePdf = savePdf;
 
 /* ---------- results open with a stated wait, and cards land as they are built ---------- */
 function resultsLoading(a){
@@ -1382,7 +1411,7 @@ function finishResults(){
   document.querySelectorAll('[data-rgo]').forEach(function(b){
     b.onclick = function(){ var c = el('r-' + b.dataset.rgo); if (c) c.scrollIntoView({ block: 'start' }); };
   });
-  var pdf = el('pdfbtn'); if (pdf) pdf.onclick = function(){ window.print(); };
+  var pdf = el('pdfbtn'); if (pdf) pdf.onclick = function(){ savePdf(this); };
   var ag = el('again');
   if (ag) ag.onclick = function(){
     ag.disabled = true; ag.textContent = 'Opening';
