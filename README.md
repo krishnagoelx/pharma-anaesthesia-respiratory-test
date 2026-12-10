@@ -7,7 +7,7 @@ A static site (GitHub Pages) for timed, book-only tests with spoken answers, gra
 - `a.html`, `b.html`: one entry page per test. Each loads its own data and app files.
 - `style.css`, `b.css`: shared look and the iOS-style look (system fonts, rounded cards, bottom sheet).
 - Test A: `mcq.js`, `shortq.js`, `longq.js`, `bookmap.js`, `expl.js`, `app.js`, `results.js`. Storage key `pt2_state_v1`.
-- Test B: `bmcq.js` (125 MCQs), `bshort.js` (16 spoken), `bbookmap.js`, `bexpl.js`, `bimg*.js` (small figure images as base64), `bapp.js`, `bresults.js`. Storage key `ptB_state_v1`, attempt ids start `TB-`. Book crops live in `bc/` and are served as static files.
+- Test B: `bmcq.js` (125 MCQs), `bshort.js` (29 spoken, 10 marks each with a rubric), `bbookmap.js`, `bexpl.js`, `bimg*.js` (small figure images as base64), `bapp.js`, `bresults.js`. Storage key `ptB_state_v1`, attempt ids start `TB-`. Book crops live in `bc/` and are served as static files.
 - Do not change question ids, storage keys or the saved-state format while someone is mid-attempt.
 
 ## Add a test or subject
