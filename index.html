@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Pharmacology tests</title>
 <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="b.css">
@@ -7,12 +8,9 @@
 <div class="home">
 <div class="big">Pharmacology</div>
 <p class="sub">Anaesthesia and Respiratory system. Choose a test. Each test has its own attempt, answers and results.</p>
-<a class="tc a" href="a.html"><div class="k">Test A</div><h2>Anaesthesia and Respiratory</h2><p>71 MCQs, then spoken answers. 60 minutes in total with negative overtime.</p><div id="ra"></div><span class="go">Open Test A</span></a>
-<a class="tc b" href="b.html"><div class="k">Test B</div><h2>Book-only test</h2><p>125 MCQs with book figures and 29 spoken answers, built only from what the book explains, with a full explanation and book pages for every question. 60 minutes in total with negative overtime.</p><div id="rb"></div><span class="go">Open Test B</span></a>
+<a class="tc a" href="c.html"><div class="k">Test A</div><h2>Anaesthesia and Respiratory</h2><p>71 MCQs, then 23 spoken answers. 60 minutes in total with negative overtime. Every question marked from the book, with an explanation and the book pages.</p><span class="go">Open Test A</span></a>
+<a class="tc b" href="d.html"><div class="k">Test B</div><h2>Book-only test</h2><p>72 MCQs with book figures and 28 spoken answers, built only from what the book explains, with a full explanation and book pages for every question. 60 minutes in total with negative overtime.</p><span class="go">Open Test B</span></a>
 <p class="muted">Test A and Test B are separate. Starting one does not touch the other.</p>
+<p class="muted">Offline version, same questions, keeps the attempt on this device only: <a href="a.html">Test A offline</a> and <a href="b.html">Test B offline</a>.</p>
 </div>
-<script>
-function pill(k,id){try{var s=JSON.parse(localStorage.getItem(k)||'null');if(s&&s.sid){document.getElementById(id).innerHTML='<span class="pill">Attempt in progress on this device. Tap to continue.</span>';}}catch(e){}}
-pill('pt2_state_v1','ra');pill('ptB_state_v1','rb');
-</script>
 </body></html>
