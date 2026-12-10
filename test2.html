@@ -342,7 +342,7 @@ function hash32(str){ var h = 2166136261 >>> 0; for (var i=0;i<str.length;i++){ 
 function card(q,i){
   var a = S.answers[q.code] || {};
   var h = '<div class="card" id="q-'+esc(q.code)+'">'
-        + '<div class="row"><span class="pill">'+esc(q.code)+'</span><span class="pill">'+esc(q.kind==='mcq'?'multiple choice':'spoken')+'</span></div>'
+        + '<div class="row"><span class="pill">'+esc(posOf(q.code))+'</span><span class="pill">'+esc(q.kind==='mcq'?'multiple choice':'spoken')+'</span></div>'
         + '<div class="stem">'+esc(q.stem)+'</div>';
   if (q.figure_path) h += '<img class="qfig" loading="lazy" src="'+esc(DB.figures+q.figure_path)+'" alt="Figure for this question">';
   if (q.kind==='mcq') {
@@ -402,6 +402,14 @@ function refreshCounts(){
   var c = el('cnt'); if (c) c.textContent = '\u2630 '+done+'/'+n;
   el('navL').textContent = done+' of '+n+' answered';
   if (S.grid) openGrid();
+}
+/* What she sees is the question's position in its section, never the internal code. */
+function posOf(code){
+  for (var i = 0; i < (S.sections||[]).length; i++){
+    var qs = (S.sections[i] || {}).questions || [];
+    for (var j = 0; j < qs.length; j++){ if (qs[j].code === code) return j + 1; }
+  }
+  return '';
 }
 function openGrid(){
   var sec = S.sections[S.section] || { questions: [] };
@@ -824,7 +832,7 @@ function renderResults(app){
 }
 function resultCard(q){
   var a = S.answers[q.code] || {};
-  var h = '<div class="card"><div class="row"><span class="pill">'+esc(q.code)+'</span>'
+  var h = '<div class="card"><div class="row"><span class="pill">'+esc(posOf(q.code))+'</span>'
         + (q.level ? '<span class="pill">'+esc(levelWord(q.level))+'</span>' : '')
         + (isAnswered(q) ? '' : '<span class="pill">not attempted</span>')+'</div>'
         + '<div class="stem">'+esc(q.stem)+'</div>';
