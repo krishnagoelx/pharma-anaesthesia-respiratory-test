@@ -490,6 +490,20 @@ function openGrid(){
   });
 }
 
+
+/* How long this device has seen this answer waiting for grading. The first sighting starts
+   the clock, so the "not come back yet" line can never appear before ten real minutes. */
+function gradingPendingText(q){
+  var since = 0;
+  try {
+    var k = 'pt2_pend_' + String(S.attempt || 'x') + '_' + String(q.code || '');
+    since = +localStorage.getItem(k) || 0;
+    if (!since) { since = Date.now(); localStorage.setItem(k, String(since)); }
+  } catch (e) { since = Date.now(); }
+  var mins = (Date.now() - since) / 60000;
+  if (mins >= 10) return 'Grading has not come back for this answer yet. Reopening the page will pick it up when it does.';
+  return 'Grading is running for this answer. It usually takes a few minutes, and this card fills itself in when it lands.';
+}
 function wireStrips(){
   document.querySelectorAll('.stripwrap').forEach(function(w){
     var st = w.querySelector('.strip'); if (!st || st.getAttribute('data-wired')) return;
@@ -1278,7 +1292,7 @@ function resultCard(q){
     var fb = feedbackText(q.feedback);
     h += fb ? '<p class="ans">' + esc(fb) + '</p>'
             : (String(q.grade_status || '') === 'pending'
-                ? '<p class="ans muted">Grading is running for this answer. It has not been graded yet.</p>'
+                ? '<p class="ans muted">' + esc(gradingPendingText(q)) + '</p>'
                 : (String(q.grade_status || '') === 'failed'
                     ? '<p class="ans muted">Grading failed for this answer.</p>'
                     : '<p class="ans muted">No feedback was written for this answer.</p>'));
