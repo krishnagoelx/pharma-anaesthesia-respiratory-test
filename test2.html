@@ -194,7 +194,8 @@ function renderStart(app){
      + '</ul></div>';
   if (info && info.status === 'in_progress') {
     h += '<div class="card"><h2>Your attempt is open</h2><p class="sub">Started '+esc(fmtWhen(info.started_at))+'. Press Continue to carry on where you left off.</p>'
-       + '<p><button class="primary big" id="go">Continue '+esc(DB.name)+'\u2019s attempt</button></p></div>';
+       + '<p><button class="primary big" id="go">Continue '+esc(DB.name)+'\u2019s attempt</button></p>'
+       + '<p><button class="ghost big" id="newa">New attempt</button></p></div>';
   } else if (info && info.status === 'submitted') {
     h += '<div class="card"><h2>Submitted</h2><p class="sub">You have already submitted this test. Press View results to read it again.</p>'
        + '<p><button class="primary big" id="go">View results</button></p></div>';
@@ -205,25 +206,60 @@ function renderStart(app){
      + '<p><button id="mic">Open the microphone check</button> <span id="micres" class="muted"></span></p></div>';
   app.innerHTML = h;
   el('mic').onclick = function(){ S.screen='mic'; render(); };
-  el('go').onclick = function(){
-    var b = el('go'); b.disabled = true; b.textContent = 'Starting';
-    var body = { p_test_slug: DB.slug, p_person_name: DB.name, p_device: { id: deviceId(), ua: navigator.userAgent.slice(0,80) } };
-    var call = rpc(RPC.start, body);
-    call.then(function(r){
-      var row = Array.isArray(r) ? r[0] : r;
-      if (!row || !row.out_access_token) throw new Error('no token: '+JSON.stringify(r).slice(0,160));
-      S.token = row.out_access_token;
-      S.attempt = row.out_attempt_id;
-      if (row.out_duration_minutes) S.deadline = Date.now() + row.out_duration_minutes*60000;
-      setInterval(tickTimer, 1000); tickTimer();
-      return loadPaper();
-    }).then(function(){
-      S.screen = 'sections'; render();
-    }).catch(function(e){
-      b.disabled = false; b.textContent = 'Start test';
-      el('app').insertAdjacentHTML('afterbegin','<div class="card"><p class="err">Could not start: '+esc(e.message)+'</p></div>');
-    });
+  /* One button per meaning. Only Start test and Continue may create or resume an attempt. */
+  var goBtn = el('go');
+  if (goBtn) goBtn.onclick = function(){
+    if (info && info.status === 'submitted') return viewResults(goBtn);
+    return startAttempt(goBtn);
   };
+  var naBtn = el('newa');
+  if (naBtn) naBtn.onclick = function(){ newAttempt(naBtn); };
+}
+function startAttempt(btn){
+  var old = btn.textContent; btn.disabled = true; btn.textContent = 'Starting';
+  var body = { p_test_slug: DB.slug, p_person_name: DB.name, p_device: { id: deviceId(), ua: navigator.userAgent.slice(0,80) } };
+  return rpc(RPC.start, body).then(function(r){
+    var row = Array.isArray(r) ? r[0] : r;
+    if (!row || !row.out_access_token) throw new Error('no token: '+JSON.stringify(r).slice(0,160));
+    S.token = row.out_access_token;
+    S.attempt = row.out_attempt_id;
+    S.mode = null;
+    if (row.out_duration_minutes) S.deadline = Date.now() + row.out_duration_minutes*60000;
+    setInterval(tickTimer, 1000); tickTimer();
+    return loadPaper();
+  }).then(function(){
+    S.screen = 'sections'; render();
+  }).catch(function(e){
+    btn.disabled = false; btn.textContent = old;
+    el('app').insertAdjacentHTML('afterbegin','<div class="card"><p class="err">Could not start: '+esc(e.message)+'</p></div>');
+  });
+}
+/* View results reads a submitted attempt. It never starts one. */
+function viewResults(btn){
+  var old = btn.textContent; btn.disabled = true; btn.textContent = 'Opening results';
+  return rpc('results_token', { p_test_slug: DB.slug, p_person_name: DB.name }).then(function(r){
+    var row = Array.isArray(r) ? r[0] : r;
+    var tok = row && (row.out_access_token || row.access_token || row.token);
+    if (!tok) throw new Error('no token came back for the submitted attempt');
+    S.token = tok; S.mode = 'results';
+    return loadPaper().then(function(){ S.screen = 'results'; render(); });
+  }).catch(function(e){
+    console.error('view results', e);
+    btn.disabled = false; btn.textContent = old;
+    el('app').insertAdjacentHTML('afterbegin','<div class="card"><p class="err">Results are not available on this screen yet. Nothing has been changed.</p></div>');
+  });
+}
+/* New attempt closes the open attempt as abandoned, then starts a fresh one. Never submits it. */
+function newAttempt(btn){
+  if (!confirm('Start a new attempt? Your open attempt will be closed as abandoned. Nothing you have answered is changed, and it is not submitted.')) return;
+  var old = btn.textContent; btn.disabled = true; btn.textContent = 'Closing the open attempt';
+  return rpc('abandon_attempt', { p_test_slug: DB.slug, p_person_name: DB.name }).then(function(){
+    return startAttempt(btn);
+  }).catch(function(e){
+    console.error('new attempt', e);
+    btn.disabled = false; btn.textContent = old;
+    el('app').insertAdjacentHTML('afterbegin','<div class="card"><p class="err">The open attempt could not be closed, so nothing was started. '+esc(e.message)+'</p></div>');
+  });
 }
 function renderMic(app){
   var h = '<h1>Microphone check</h1>'
@@ -575,6 +611,7 @@ function sendTake(code, attemptNo){
   t.blob.arrayBuffer().then(function(buf){
     return sha256hex(buf).then(function(sha){
       return rpc(RPC.upload, { p_token: S.token, p_question_code: code, p_mime: t.type }).then(function(u){
+        if (Array.isArray(u)) u = u[0];
         if (!u || !u.storage_path) throw new Error('the server did not give an upload path for this question');
         var put = function(){
           return fetch(DB.url + '/storage/v1/object/recordings/' + u.storage_path, {
