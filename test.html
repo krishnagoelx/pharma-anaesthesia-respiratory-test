@@ -137,11 +137,7 @@ function card(q) {
     h += '<div class="rec"><button data-rec="' + esc(q.code) + '">Record</button><span class="status" id="st-' + esc(q.code) + '">'
       + (a.recording_id ? 'recording saved' : (RECORDING_READY ? 'or speak your answer' : 'spoken answers open shortly')) + '</span></div>';
   }
-  var cs = q.crops || [];
-  if (cs.length) h += '<div class="strip">' + cs.map(function (c) {
-    var path = c.path || c;
-    return '<img src="' + esc(DB.pagesBase + path) + '" alt="Book page" loading="lazy" onerror="this.style.display=(\'none\')">';
-  }).join('') + '</div>';
+  // no book crops while she is answering: the crop is the passage that holds the answer
   h += '</div>';
   return h;
 }
