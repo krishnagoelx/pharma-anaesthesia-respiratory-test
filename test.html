@@ -1,461 +1,1154 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
 <title>Pharmacology test</title>
 <style>
-:root{--bg:#f4f6f8;--card:#fff;--line:#e3e6ea;--ink:#111;--muted:#5c6670;--blue:#007aff;--green:#1a7f37;--red:#cf222e}
-*{box-sizing:border-box}
-body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;margin:0;background:var(--bg);color:var(--ink);-webkit-text-size-adjust:100%}
-header{position:sticky;top:0;z-index:5;background:#ffffffec;backdrop-filter:blur(20px);border-bottom:1px solid var(--line);padding:10px 16px}
-header h1{font-size:15px;margin:0 0 2px}
-header .sub{font-size:12px;color:var(--muted)}
-.bar{height:3px;background:#e3e6ea;border-radius:2px;margin-top:8px;overflow:hidden}
-.bar i{display:block;height:100%;width:0;background:var(--blue);transition:width .3s}
-.wrap{max-width:760px;margin:0 auto;padding:10px 12px 90px}
-.sec{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:16px 4px 6px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0;box-shadow:0 1px 2px #0000000d}
-.bd{display:inline-block;font-size:11px;border-radius:9px;padding:2px 8px;margin:0 4px 6px 0;background:#e8ebef;color:#37414a}
-.bd.done{background:#e6f4ea;color:var(--green)}
-.stem{font-weight:600;line-height:1.4;margin:4px 0 10px}
-.opt{display:block;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px 12px;margin:6px 0;font:inherit;line-height:1.4;color:inherit}
+:root{--bg:#f2f4f7;--card:#fff;--line:#e4e7ec;--ink:#0b0f14;--muted:#66707c;--blue:#0a84ff;--green:#15803d;--red:#d92d20;--amber:#b45309}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;background:var(--bg);color:var(--ink);-webkit-text-size-adjust:100%}
+.wrap{max-width:680px;margin:0 auto;padding:12px 14px 96px}
+h1{font-size:20px;line-height:1.25;margin:6px 0 4px}
+h2{font-size:16px;margin:0 0 6px}
+.sub{font-size:13px;color:var(--muted);line-height:1.45}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:10px 0}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.spread{display:flex;justify-content:space-between;align-items:center;gap:10px}
+button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:14px;padding:12px 16px;color:inherit}
+button.primary{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+button.green{background:var(--green);border-color:var(--green);color:#fff;font-weight:600}
+button.ghost{background:#fff}
+button:disabled{opacity:.45}
+button.big{width:100%;padding:15px 16px;font-weight:600}
+.pill{display:inline-block;font-size:11px;letter-spacing:.02em;padding:3px 9px;border-radius:999px;background:#eceff3;color:#39434d}
+.pill.ok{background:#e7f6ec;color:var(--green)}
+.pill.part{background:#fff4e5;color:var(--amber)}
+.pill.wait{background:#e8f0fe;color:#1d4ed8}
+.timer{font-variant-numeric:tabular-nums;font-weight:600}
+.timer.low{color:var(--red)}
+.top{position:sticky;top:0;z-index:6;background:#f2f4f7f2;backdrop-filter:blur(14px);border-bottom:1px solid var(--line);margin:-12px -14px 10px;padding:10px 14px}
+.top .bar{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.stem{font-weight:600;line-height:1.45;margin:6px 0 10px;font-size:16px}
+.opt{display:block;width:100%;text-align:left;border:1px solid var(--line);border-radius:14px;padding:13px 14px;margin:7px 0;line-height:1.45;background:#fff}
 .opt.sel{border-color:var(--blue);background:#eef6ff;font-weight:600}
-textarea.auto{background:#f7fbff;border-color:#bcdcff}
-textarea{width:100%;min-height:110px;border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit;line-height:1.45;resize:vertical}
-.strip{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 2px 4px}
-.strip img{width:168px;height:auto;border-radius:10px;border:1px solid var(--line);scroll-snap-align:start}
-.qfig{display:block;max-width:100%;height:auto;margin:10px 0;border:1px solid var(--line);border-radius:10px;cursor:zoom-in;background:#fff}
-.zoom{position:fixed;inset:0;background:rgba(10,12,16,.88);display:flex;align-items:center;justify-content:center;z-index:99;padding:14px}
-.zoom img{max-width:100%;max-height:100%;border-radius:8px;background:#fff}
-.muted{color:var(--muted);font-size:13px;line-height:1.45}
+.opt.ok{border-color:var(--green);background:#eefaf1}
+.opt.bad{border-color:var(--red);background:#fdeeee}
+textarea{width:100%;min-height:104px;border:1px solid var(--line);border-radius:14px;padding:12px;font:inherit;line-height:1.45;resize:vertical;background:#fff}
+.qfig{display:block;max-width:100%;height:auto;margin:8px 0 4px;border:1px solid var(--line);border-radius:12px;background:#fff;cursor:zoom-in}
+.muted{color:var(--muted);font-size:13px;line-height:1.5}
 .err{color:var(--red);font-size:13px}
-.rec{display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap}
-.rec button{border:1px solid var(--line);background:#fff;border-radius:20px;padding:8px 14px;font:inherit}
-.rec button.on{background:#ffecec;border-color:var(--red);color:var(--red)}
-.status{font-size:12px;color:var(--muted)}
-.save button{border:1px solid var(--blue);background:var(--blue);color:#fff;border-radius:16px;padding:6px 14px;font:inherit;margin-left:8px}
-.save button.ghost{background:#fff;color:var(--blue)}
-.save{position:fixed;left:0;right:0;bottom:0;background:#ffffffec;backdrop-filter:blur(20px);border-top:1px solid var(--line);padding:10px 16px;display:flex;justify-content:space-between;align-items:center;font-size:13px}
-</style></head><body>
-<header>
-  <h1 id="ttl">Connecting</h1>
-  <div class="sub" id="sub">Starting your attempt</div>
-  <div class="bar"><i id="prog"></i></div>
-</header>
-<div class="wrap" id="app"></div>
-<div class="save"><span id="cnt">0 answered</span><span><span id="conn" class="muted">-</span> <button id="finish">Finish test</button></span></div>
+.ok{color:var(--green);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:8px;margin-top:10px}
+.gq{position:relative;border:1px solid var(--line);border-radius:12px;padding:10px 0;font-size:13px;background:#fff;text-align:center}
+.gq.done{background:#e7f6ec;border-color:#bfe3cb;color:#14532d;font-weight:600}
+.gq.part{background:#fff4e5;border-color:#f3d9ac;color:#7c2d12;font-weight:600}
+.gq.cur{outline:2px solid var(--blue);outline-offset:1px}
+.gq.up{opacity:.6}
+.navbar{position:fixed;left:0;right:0;bottom:0;background:#ffffffef;backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px}
+.round{width:46px;height:46px;border-radius:23px;padding:0;font-size:17px;line-height:1}
+.sheet{position:fixed;inset:0;background:#0007;z-index:40;display:flex;align-items:flex-end}
+.sheet .inner{background:#fff;width:100%;max-height:82vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px 24px}
+.zoom{position:fixed;inset:0;background:rgba(8,10,14,.94);z-index:60;overflow:auto;-webkit-overflow-scrolling:touch}
+.zoom .hint{color:#fff;font:600 14px -apple-system,system-ui;padding:14px 16px}
+.zoom img{display:block;width:100%;max-width:900px;margin:0 auto 24px;background:#fff}
+.rec{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
+.dot{width:10px;height:10px;border-radius:5px;background:var(--red);display:inline-block;animation:pulse 1.1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+audio{width:100%;margin-top:8px}
+.strip{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 0 8px}
+.strip img{width:150px;height:auto;flex:0 0 auto;border:1px solid var(--line);border-radius:12px;scroll-snap-align:start;background:#fff}
+.fx{background:#f8fafc;border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
+.fx p{margin:6px 0;line-height:1.55;font-size:14px}
+.hide{display:none!important}
+.qnav{position:fixed;right:12px;bottom:74px;display:flex;flex-direction:column;gap:10px;z-index:7}
+.qnav button{background:#fff;box-shadow:0 2px 10px #0002}
+</style></head>
+<body>
+<div class="wrap" id="app"><p class="muted">Loading</p></div>
+<div class="navbar hide" id="nav"><span id="navL" class="muted"></span><span class="row"><span id="navT" class="muted"></span><button class="primary" id="navR">Submit test</button></span></div>
 <script>
+/* ------------------------------------------------------------------
+   One page. Every test is a slug in the address. Nothing is created
+   until she presses Start.
+------------------------------------------------------------------- */
 var DB = {
   url: 'https://phrvbgsrphliofmjiiel.supabase.co',
   key: 'sb_publishable_0NygMfSr7TJEUomgjAEYhw_Jm2dEJ5d',
-  pagesBase: 'https://krishnagoelx.github.io/pharma-anaesthesia-respiratory-test/',
-  figuresBase: 'https://phrvbgsrphliofmjiiel.supabase.co/storage/v1/object/public/figures/',
-  slug: (new URLSearchParams(location.search).get('test') || 'pharma-anaesthesia-respiratory-a'),
-  start:    { fn: 'start_attempt',           p: { slug: 'p_test_slug', name: 'p_person_name', device: 'p_device' } },
-  results:  { fn: 'get_results',             p: { token: 'p_token' } },
-  saveMcq:  { fn: 'save_mcq',                p: { token: 'p_token', code: 'p_question_code', label: 'p_option_label' } },
-  saveText: { fn: 'save_typed',              p: { token: 'p_token', code: 'p_question_code', text: 'p_text' } },
-  upload:   { fn: 'create_recording_upload', p: { token: 'p_token', code: 'p_question_code', mime: 'p_mime' } },
-  confirm:  { fn: 'confirm_recording',       p: { token: 'p_token', code: 'p_question_code', dur: 'p_duration_sec', bytes: 'p_bytes', sha: 'p_sha256', stop: 'p_stopped_at' } },
-  submit:   { fn: 'submit_attempt',          p: { token: 'p_token' } }
+  figures: 'https://phrvbgsrphliofmjiiel.supabase.co/storage/v1/object/public/figures/',
+  proxy:   'https://phrvbgsrphliofmjiiel.supabase.co/functions/v1/recording-proxy',
+  pages:   'https://krishnagoelx.github.io/pharma-anaesthesia-respiratory-test/',
+  slug: new URLSearchParams(location.search).get('test') || '',
+  name: new URLSearchParams(location.search).get('name') || localStorage.getItem('pt_name_v1') || 'Pragya'
 };
-var RECORDING_READY = true;
-function rpc(spec, values) {
-  var body = {};
-  Object.keys(spec.p).forEach(function (k) { if (values[k] !== undefined) body[spec.p[k]] = values[k]; });
-  return fetch(DB.url + '/rest/v1/rpc/' + spec.fn, {
-    method: 'POST',
-    headers: { apikey: DB.key, Authorization: 'Bearer ' + DB.key, 'Content-Type': 'application/json' },
-    body: JSON.stringify(body)
-  }).then(function (r) {
-    if (r.status === 204) return null;
-    return r.text().then(function (t) {
-      if (!r.ok) throw new Error(spec.fn + ': ' + t.slice(0, 220));
-      try { return JSON.parse(t); } catch (e) { return t; }
+var RPC = {
+  start:   'start_or_resume_attempt',   /* falls back to start_attempt until the database change lands */
+  find:    'find_attempt',
+  paper:   'get_attempt_paper',
+  results: 'get_results',
+  mcq:     'save_mcq',
+  typed:   'save_typed',
+  upload:  'create_recording_upload',
+  confirm: 'confirm_recording',
+  submit:  'submit_attempt'
+};
+var S = {
+  screen: 'boot', token: null, attempt: null, test: null, sections: [],
+  answers: {}, deadline: null, left: '', resumeInfo: null, section: 0,
+  grid: false, micOk: null, rec: null, blobs: {}, autoFilled: {}, busy: {}, urls: {}, takes: {}, byCode: {}
+};
+
+/* ---------- helpers ---------- */
+function el(id){ return document.getElementById(id); }
+function esc(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+function rpc(fn, body){
+  return fetch(DB.url+'/rest/v1/rpc/'+fn, {
+    method:'POST',
+    headers:{ apikey:DB.key, Authorization:'Bearer '+DB.key, 'Content-Type':'application/json' },
+    body: JSON.stringify(body||{})
+  }).then(function(r){
+    if (r.status===204) return null;
+    return r.text().then(function(t){
+      if (!r.ok) throw new Error(fn+': '+t.slice(0,200));
+      try { return JSON.parse(t); } catch(e){ return t; }
     });
   });
 }
-function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-function deviceId() {
-  var d = localStorage.getItem('pt_device_v1');
-  if (!d) { d = 'd-' + Math.random().toString(36).slice(2, 10); localStorage.setItem('pt_device_v1', d); }
-  return d;
+function api(path){
+  return fetch(DB.url+'/rest/v1/'+path, { headers:{ apikey:DB.key, Authorization:'Bearer '+DB.key } })
+    .then(function(r){ return r.json(); });
 }
-function personName() {
-  var q = new URLSearchParams(location.search).get('name');
-  if (q) { localStorage.setItem('pt_name_v1', q); return q; }
-  return localStorage.getItem('pt_name_v1') || 'Pragya';
+function allQuestions(){ var o=[]; (S.sections||[]).forEach(function(s){ (s.questions||[]).forEach(function(q){ o.push(q); }); }); return o; }
+function secQuestions(i){ return (S.sections[i]||{}).questions || []; }
+function isAnswered(q){
+  var a = S.answers[q.code] || {};
+  if (q.kind==='mcq') return !!a.label;
+  return !!((a.recording_id && !a.pending) || (a.text && String(a.text).trim()));
 }
-var S = { token: null, attempt: null, test: null, sections: [], questions: [], answers: {}, deadline: null, left: '', poll: null, rec: null, mode: 'exam', autoFilled: {} };
+function countIn(sec){ var n=0; (sec.questions||[]).forEach(function(q){ if (isAnswered(q)) n++; }); return n; }
+function answeredTotal(){ var n=0; allQuestions().forEach(function(q){ if (isAnswered(q)) n++; }); return n; }
 
-function answeredCount() {
-  return Object.keys(S.answers).filter(function (k) {
-    var a = S.answers[k] || {};
-    return a.label || (a.text && String(a.text).trim()) || a.recording_id;
-  }).length;
-}
-function setHeader() {
-  document.getElementById('ttl').textContent = S.testTitle || 'Pharmacology test';
-  var fin = document.getElementById('finish');
-  if (fin) fin.style.display = (S.mode === 'results') ? 'none' : '';
-  if (S.mode === 'results') {
-    document.getElementById('sub').textContent = 'Results' + (S.progress ? ' - ' + S.progress.answered + ' of ' + S.progress.total_questions + ' answered' : '');
-    document.getElementById('cnt').textContent = 'Finished';
-    document.getElementById('prog').style.width = '100%';
-    return;
-  }
-  document.getElementById('sub').textContent = answeredCount() + ' of ' + S.questions.length + ' answered' + (S.left ? ' - ' + S.left + ' left' : '');
-  document.getElementById('cnt').textContent = answeredCount() + ' answered';
-  document.getElementById('prog').style.width = (S.questions.length ? (100 * answeredCount() / S.questions.length) : 0) + '%';
-}
-function tick() {
+/* ---------- timer ---------- */
+function tickTimer(){
   if (!S.deadline) return;
   var ms = S.deadline - Date.now(), over = ms < 0;
   ms = Math.abs(ms);
-  var m = Math.floor(ms / 60000), sec = Math.floor(ms % 60000 / 1000);
-  S.left = (over ? 'over ' : '') + m + ':' + (sec < 10 ? '0' : '') + sec;
-  setHeader();
+  var m = Math.floor(ms/60000), s = Math.floor(ms%60000/1000);
+  S.left = (over?'-':'') + m + ':' + (s<10?'0':'') + s;
+  S.over = over;
+  var t = el('tm'); if (t) { t.textContent = S.left; t.className = 'timer' + (over || ms<300000 ? ' low' : ''); }
+  var t2 = el('tm2'); if (t2) { t2.textContent = S.left; t2.className = 'timer' + (over || ms<300000 ? ' low' : ''); }
 }
 
-function card(q) {
-  var a = S.answers[q.code] || {};
-  var done = a.label || (a.text && String(a.text).trim());
-  var pg = pageOf(q);
-  var h = '<div class="card" id="q-' + esc(q.code) + '"><div><span class="bd' + (done ? ' done' : '') + '">' + esc(q.code) + '</span><span class="bd">' + esc(q.kind) + '</span>' + (pg ? '<span class="bd">page ' + esc(pg) + '</span>' : '') + '</div>';
-  h += '<div class="stem">' + esc(q.stem) + '</div>';
-  if (q.figure_path) h += '<img class="qfig" src="' + esc(DB.figuresBase + q.figure_path) + '" alt="Figure for this question">';
-  if (q.kind === 'mcq') {
-    shuffled(q).forEach(function (o, i) {
-      h += '<button class="opt' + (a.label === o.label ? ' sel' : '') + '" data-code="' + esc(q.code) + '" data-label="' + esc(o.label) + '">'
-        + String.fromCharCode(65 + i) + '. ' + esc(o.text) + '</button>';
-    });
-  } else {
-    var filled = !!a.transcript && !(a.localText && a.localText.length) && !S.autoFilled[q.code];
-    if (filled) {
-      // the transcript lands while she may be on another question: write it into the field once,
-      // never over her own typing, and save it so the field is what gets graded
-      S.autoFilled[q.code] = 1;
-      S.answers[q.code] = a; a.text = a.transcript; a.localText = a.transcript;
-      rpc(DB.saveText, { token: S.token, code: q.code, text: a.transcript }).catch(function () {});
-    }
-    h += '<textarea data-code="' + esc(q.code) + '" class="' + (filled ? 'auto' : '') + '" placeholder="Type your answer">' + esc(filled ? a.transcript : (a.localText || a.text || '')) + '</textarea>';
-    if (filled) h += '<div class="status">Written down from your recording. Edit it if anything is wrong.</div>';
-    h += '<div class="rec"><button data-rec="' + esc(q.code) + '">Record</button><span class="status" id="st-' + esc(q.code) + '">'
-      + (a.recording_id ? 'recording saved' : (RECORDING_READY ? 'or speak your answer' : 'spoken answers open shortly')) + '</span></div>';
-  }
-  // no book crops while she is answering: the crop is the passage that holds the answer
-  h += '</div>';
-  return h;
+/* ---------- boot ---------- */
+function boot(){
+  if (!DB.slug) return renderChooser();
+  api('tests?select=title,duration_minutes&slug=eq.'+encodeURIComponent(DB.slug))
+    .then(function(rows){
+      S.test = (rows && rows[0]) || null;
+      return findAttempt();
+    })
+    .then(function(info){ S.resumeInfo = info; S.screen='start'; render(); })
+    .catch(function(e){ S.screen='start'; render(); console.error(e); });
+}
+function findAttempt(){
+  return rpc(RPC.find, { p_test_slug: DB.slug, p_person_name: DB.name })
+    .then(function(r){ return (r && r.found) ? r : null; })
+    .catch(function(){ return null; });   /* function may not exist yet */
 }
 
-function render() {
-  var focused = document.activeElement;
-  var focusCode = focused && focused.getAttribute && focused.getAttribute('data-code');
-  var caret = focused && focused.selectionStart;
-  var h = '';
-  (S.sections || []).forEach(function (sec) {
-    var qs = sec.questions || [];
-    if (!qs.length) return;
-    h += '<div class="sec">' + esc(sec.title) + (sec.kind ? ' - ' + esc(sec.kind) : '') + ' - ' + qs.length + ' questions</div>';
-    qs.forEach(function (q) { h += card(q); });
-  });
-  document.getElementById('app').innerHTML = h || '<p class="muted">No questions came back yet.</p>';
-  wire();
-  if (focusCode) {
-    var back = document.querySelector('textarea[data-code="' + focusCode + '"]');
-    if (back) { back.focus(); try { back.setSelectionRange(caret, caret); } catch (e) {} }
-  }
-  setHeader();
+/* ---------- screens ---------- */
+function render(){
+  var app = el('app');
+  el('nav').classList.add('hide');
+  if (S.screen==='chooser') return renderChooser();
+  if (S.screen==='start')   return renderStart(app);
+  if (S.screen==='mic')     return renderMic(app);
+  if (S.screen==='sections')return renderSections(app);
+  if (S.screen==='section') return renderSection(app);
+  if (S.screen==='results') return renderResults(app);
 }
-
-function wire() {
-  Array.prototype.forEach.call(document.querySelectorAll('.opt'), function (b) {
-    b.onclick = function () {
-      var code = b.getAttribute('data-code'), label = b.getAttribute('data-label');
-      S.answers[code] = S.answers[code] || {};
-      S.answers[code].label = label;
-      Array.prototype.forEach.call(document.querySelectorAll('.opt[data-code="' + code + '"]'), function (x) { x.classList.toggle('sel', x === b); });
-      setHeader();
-      rpc(DB.saveMcq, { token: S.token, code: code, label: label }).catch(showError);
-    };
-  });
-  Array.prototype.forEach.call(document.querySelectorAll('textarea'), function (t) {
-    var timer = null;
-    t.oninput = function () {
-      var code = t.getAttribute('data-code');
-      S.answers[code] = S.answers[code] || {};
-      S.answers[code].text = t.value;
-      S.answers[code].localText = t.value;
-      setHeader();
-      clearTimeout(timer);
-      timer = setTimeout(function () { rpc(DB.saveText, { token: S.token, code: code, text: t.value }).catch(showError); }, 900);
-    };
-  });
-  Array.prototype.forEach.call(document.querySelectorAll('[data-rec]'), function (b) {
-    b.onclick = function () { record(b.getAttribute('data-rec'), b); };
-  });
-  var fin = document.getElementById('finish');
-  if (fin) fin.onclick = submitTest;
-}
-
-function showError(e) {
-  var el = document.getElementById('conn');
-  el.textContent = 'save failed';
-  el.className = 'err';
-  console.error(e);
-}
-
-function sha256hex(buf) {
-  return crypto.subtle.digest('SHA-256', buf).then(function (d) {
-    return Array.prototype.map.call(new Uint8Array(d), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
-  });
-}
-
-function record(code, btn) {
-  if (!RECORDING_READY) { document.getElementById('st-' + code).textContent = 'spoken answers open shortly'; return; }
-  if (!navigator.mediaDevices || !window.MediaRecorder) { document.getElementById('st-' + code).textContent = 'this browser cannot record'; return; }
-  if (btn.dataset.on === '1') { if (S.rec) S.rec.stop(); return; }
-  navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
-    var chunks = [], started = Date.now(), st = document.getElementById('st-' + code);
-    var mr = new MediaRecorder(stream);
-    S.rec = mr;
-    mr.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
-    mr.onstop = function () {
-      var stopAt = new Date().toISOString();
-      stream.getTracks().forEach(function (t) { t.stop(); });
-      btn.dataset.on = '0'; btn.classList.remove('on'); btn.textContent = 'Record';
-      var secs = Math.max(1, Math.round((Date.now() - started) / 1000));
-      var type = (mr.mimeType || 'audio/webm').split(';')[0];
-      var blob = new Blob(chunks, { type: type });
-      st.textContent = 'saving ' + Math.round(blob.size / 1024) + ' kB';
-      blob.arrayBuffer().then(function (buf) {
-        return sha256hex(buf).then(function (sha) {
-          return rpc(DB.upload, { token: S.token, code: code, mime: type }).then(function (u) {
-            if (!u || !u.storage_path) throw new Error('no storage path came back');
-            function postOnce() {
-              return fetch(DB.url + '/storage/v1/object/recordings/' + u.storage_path, {
-                method: 'POST',
-                headers: { apikey: DB.key, Authorization: 'Bearer ' + DB.key, 'Content-Type': 'video/webm' },
-                body: buf
-              });
-            }
-            return postOnce().then(function (r) {
-              if (r.status === 400 || r.status === 403) {
-                console.warn('storage upload ' + r.status + ', retrying once after 300 ms');
-                return new Promise(function (res) { setTimeout(res, 300); }).then(postOnce);
-              }
-              return r;
-            }).then(function (r) {
-              if (!r.ok) {
-                return r.text().then(function (t) { throw new Error('upload ' + r.status + ' ' + t.slice(0, 120)); });
-              }
-              return rpc(DB.confirm, { token: S.token, code: code, dur: secs, bytes: buf.byteLength, sha: sha, stop: stopAt })
-                .then(function () { return { path: u.storage_path, sha: sha }; });
-            });
-          });
-        });
-      }).then(function (res) {
-        S.answers[code] = S.answers[code] || {};
-        S.answers[code].recording_id = res.path;
-        st.textContent = 'recording saved, transcribing';
-        setHeader();
-      }).catch(function (e) {
-        st.textContent = 'recording did not save, try again';
-        console.error(e);
+function renderChooser(){
+  el('nav').classList.add('hide');
+  api('tests?select=slug,title,duration_minutes&status=eq.live&order=created_at.asc')
+    .then(function(rows){
+      var h = '<h1>Tests</h1><p class="sub">Pick a test to open it. Nothing starts until you press Start.</p>';
+      (rows||[]).forEach(function(t){
+        h += '<div class="card"><h2>'+esc(t.title)+'</h2><p class="sub">'+esc(t.duration_minutes||60)+' minutes</p>'+
+             '<p><a href="test.html?test='+encodeURIComponent(t.slug)+'&name='+encodeURIComponent(DB.name)+'">Open</a></p></div>';
       });
-    };
-    btn.dataset.on = '1'; btn.classList.add('on'); btn.textContent = 'Stop';
-    st.textContent = 'recording';
-    mr.start();
-  }).catch(function () { document.getElementById('st-' + code).textContent = 'microphone blocked'; });
+      if (!rows || !rows.length) h += '<div class="card"><p class="muted">No live tests came back.</p></div>';
+      el('app').innerHTML = h;
+    })
+    .catch(function(e){ el('app').innerHTML = '<div class="card"><p class="err">Could not load the tests. '+esc(e.message)+'</p></div>'; });
+}
+function renderStart(app){
+  var t = S.test || {};
+  var info = S.resumeInfo;
+  var h = '<h1>'+esc(t.title || 'Pharmacology test')+'</h1>';
+  h += '<div class="card"><h2>Before you start</h2><ul class="muted">'
+     + '<li>'+esc(t.duration_minutes||60)+' minutes for the whole test. The clock starts when you press Start, not before. After zero it keeps counting in red and nothing stops.</li>'
+     + '<li>Answer by speaking or by typing. Every question can be answered either way.</li>'
+     + '<li>You can move between questions freely. Your answers save as you go.</li>'
+     + '<li>Check your microphone before you begin, so a broken one is found before the clock starts.</li>'
+     + '</ul></div>';
+  if (info && info.status === 'in_progress') {
+    h += '<div class="card"><h2>Your attempt is open</h2><p class="sub">Started '+esc(fmtWhen(info.started_at))+'. Press Continue to carry on where you left off.</p>'
+       + '<p><button class="primary big" id="go">Continue '+esc(DB.name)+'\u2019s attempt</button></p>'
+       + '<p><button class="ghost big" id="newa">Start a new attempt</button></p></div>';
+  } else if (info && info.status === 'submitted') {
+    h += '<div class="card"><h2>Submitted</h2><p class="sub">You have already submitted this test. Press View results to read it again.</p>'
+       + '<p><button class="primary big" id="go">View results</button></p>'
+       + '<p><button class="ghost big" id="newb">Start a new attempt</button></p></div>';
+  } else {
+    h += '<div class="card"><p><button class="green big" id="go">Start test</button></p><p class="sub">The clock starts when you press this.</p></div>';
+  }
+  h += '<div class="card"><h2>Microphone check</h2><p class="sub">Record a few seconds and listen to it back.</p>'
+     + '<p><button id="mic">Open the microphone check</button> <span id="micres" class="muted"></span></p></div>';
+  app.innerHTML = h;
+  el('mic').onclick = function(){ S.screen='mic'; render(); };
+  /* One button per meaning. Only Start test and Continue may create or resume an attempt. */
+  var goBtn = el('go');
+  if (goBtn) goBtn.onclick = function(){
+    if (info && info.status === 'submitted') return viewResults(goBtn);
+    return startAttempt(goBtn);
+  };
+  var naBtn = el('newa');
+  if (naBtn) naBtn.onclick = function(){ startOver(naBtn); };
+  var nbBtn = el('newb');
+  if (nbBtn) nbBtn.onclick = function(){
+    if (!confirm('Start a new attempt? Your submitted attempt stays as it is, with its results.')) return;
+    startAttempt(nbBtn);
+  };
+}
+function startAttempt(btn){
+  var old = btn.textContent; btn.disabled = true; btn.textContent = 'Starting';
+  var body = { p_test_slug: DB.slug, p_person_name: DB.name, p_device: { id: deviceId(), ua: navigator.userAgent.slice(0,80) } };
+  return rpc(RPC.start, body).then(function(r){
+    var row = Array.isArray(r) ? r[0] : r;
+    if (!row || !row.out_access_token) throw new Error('no token: '+JSON.stringify(r).slice(0,160));
+    S.token = row.out_access_token;
+    S.attempt = row.out_attempt_id;
+    S.mode = null;
+    if (row.out_duration_minutes) S.deadline = Date.now() + row.out_duration_minutes*60000;
+    setInterval(tickTimer, 1000); tickTimer();
+    return loadPaper();
+  }).then(function(){
+    S.screen = 'sections'; render();
+  }).catch(function(e){
+    btn.disabled = false; btn.textContent = old;
+    el('app').insertAdjacentHTML('afterbegin','<div class="card"><p class="err">Could not start: '+esc(e.message)+'</p></div>');
+  });
+}
+/* Starting over while an attempt is open is her choice, never a side effect. The sentence says
+   exactly what happens: the open attempt is kept, marked abandoned, and nothing is deleted. */
+function startOver(btn){
+  if (!confirm('Start a new attempt? Your current attempt is kept and nothing you answered is deleted. It is not submitted and it is not graded.')) return;
+  var old = btn.textContent; btn.disabled = true; btn.textContent = 'Starting a new attempt';
+  return rpc('abandon_attempt', { p_test_slug: DB.slug, p_person_name: DB.name }).then(function(){
+    return startAttempt(btn);
+  }).catch(function(e){
+    console.error('start over', e);
+    btn.disabled = false; btn.textContent = old;
+    el('app').insertAdjacentHTML('afterbegin','<div class="card"><p class="err">A new attempt could not be started, so the current one is still open. '+esc(e.message)+'</p></div>');
+  });
+}
+/* View results reads a submitted attempt. It never starts one. */
+function viewResults(btn){
+  var old = btn.textContent; btn.disabled = true; btn.textContent = 'Opening results';
+  return rpc('results_token', { p_test_slug: DB.slug, p_person_name: DB.name }).then(function(r){
+    var row = Array.isArray(r) ? r[0] : r;
+    var tok = typeof row === 'string' ? row : (row && (row.out_access_token || row.access_token || row.token));
+    if (!tok) throw new Error('no token came back for the submitted attempt');
+    S.token = tok; S.mode = 'results';
+    return loadPaper().then(function(){ S.screen = 'results'; render(); });
+  }).catch(function(e){
+    console.error('view results', e);
+    btn.disabled = false; btn.textContent = old;
+    el('app').insertAdjacentHTML('afterbegin','<div class="card"><p class="err">Results are not available on this screen yet. Nothing has been changed.</p></div>');
+  });
 }
 
-function pct(a, b) { return b ? Math.round(100 * a / b) : 0; }
-function hash32(str) {
-  var h = 2166136261 >>> 0;
-  for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
-  return h >>> 0;
+function renderMic(app){
+  var h = '<h1>Microphone check</h1>'
+    + '<div class="card"><p class="sub">Press record, say a few words, press stop, then listen. If nothing plays back, the microphone is not reaching the page: allow it in the browser settings for this site, then try again. You can still type every answer.</p>'
+    + '<div class="rec"><button class="primary" id="mr">Record</button><span id="mst" class="muted">not tested yet</span></div>'
+    + '<div id="maudio"></div></div>'
+    + '<div class="card"><button class="ghost big" id="back">Back</button></div>';
+  app.innerHTML = h;
+  el('back').onclick = function(){ S.screen='start'; render(); };
+  el('mr').onclick = micRecord;
 }
-function shuffled(q) {
-  var arr = (q.options || []).slice();
-  var seed = hash32(String(S.token || '') + '|' + q.code);
-  var rnd = function () { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
-  for (var i = arr.length - 1; i > 0; i--) {
-    var j = Math.floor(rnd() * (i + 1));
-    var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
-  }
+function micRecord(){
+  var b = el('mr'), st = el('mst');
+  if (!navigator.mediaDevices || !window.MediaRecorder) { st.innerHTML = '<span class="err">This browser cannot record. Open the link in Safari on iPhone or Chrome on Android, over https.</span>'; return; }
+  if (b.dataset.on === '1') { if (S.micMr) S.micMr.stop(); return; }
+  navigator.mediaDevices.getUserMedia({ audio: true }).then(function(stream){
+    var chunks = [];
+    var mr = new MediaRecorder(stream);
+    S.micMr = mr;
+    mr.ondataavailable = function(e){ if (e.data && e.data.size) chunks.push(e.data); };
+    mr.onstop = function(){
+      stream.getTracks().forEach(function(t){ t.stop(); });
+      b.dataset.on='0'; b.textContent='Record again'; b.classList.remove('primary');
+      var blob = new Blob(chunks, { type: (mr.mimeType||'audio/webm').split(';')[0] });
+      el('maudio').innerHTML = '';
+      var au = document.createElement('audio'); au.controls = true; au.src = URL.createObjectURL(blob);
+      el('maudio').appendChild(au);
+      st.innerHTML = blob.size ? '<span class="ok">Recorded '+Math.round(blob.size/1024)+' kB. Press play. If you hear yourself, the microphone works.</span>' : '<span class="err">Nothing was recorded. Check the microphone.</span>';
+      if (blob.size) S.micOk = true;
+    };
+    b.dataset.on='1'; b.textContent='Stop'; st.textContent='recording';
+    mr.start();
+  }).catch(function(e){
+    var m = e && e.name === 'NotAllowedError'
+      ? 'Microphone is blocked. Tap Allow when the browser asks, or enable the microphone for this site in the browser settings, then try again. You can still type every answer.'
+      : e && e.name === 'NotFoundError' ? 'No microphone found on this device. You can still type every answer.' : 'Could not start the microphone: '+(e && e.name || e);
+    st.innerHTML = '<span class="err">'+esc(m)+'</span>';
+  });
+}
+function renderSections(app){
+  var h = '<h1>'+esc((S.test&&S.test.title)||'Test')+'</h1>'
+    + '<p class="sub"><span class="timer" id="tm">'+esc(S.left)+'</span> left \u00b7 attempt <b>'+esc(shortId(S.token))+'</b> for '+esc(DB.name)+'</p>';
+  (S.sections||[]).forEach(function(sec,i){
+    var n = (sec.questions||[]).length, done = countIn(sec);
+    var state = done === 0 ? '<span class="pill">Not started</span>' : (done >= n ? '<span class="pill ok">All answered</span>' : '<span class="pill part">'+done+' of '+n+' answered</span>');
+    h += '<div class="card"><div class="spread"><h2>'+esc(secTitle(sec))+'</h2>'+state+'</div>'
+       + '<p class="sub">'+n+' questions \u00b7 '+esc(sec.kind==='mcq'?'multiple choice':'spoken answers')+'</p>'
+       + '<p><button class="primary" data-sec="'+i+'">'+(done?'Continue':'Open')+'</button></p></div>';
+  });
+  h += '<div class="card"><p class="sub">Submit once, when you are finished. Every question is graded afterwards.</p><p><button class="green big" id="sub">Submit test</button></p><p class="sub" id="subst"></p></div>';
+  app.innerHTML = h;
+  tickTimer();
+  app.querySelectorAll('[data-sec]').forEach(function(b){ b.onclick = function(){ S.section = +b.dataset.sec; S.screen='section'; render(); }; });
+  el('sub').onclick = submitTest;
+}
+function renderSection(app){
+  var sec = S.sections[S.section] || { questions: [] };
+  var qs = sec.questions || [];
+  var done = countIn(sec);
+  var h = '<div class="top"><div class="bar"><button class="ghost" id="back">\u2190 Sections</button>'
+        + '<span class="timer" id="tm">'+esc(S.left)+'</span>'
+        + '<button class="ghost" id="cnt">\u2630 '+done+'/'+qs.length+'</button></div></div>'
+        + '<h1>'+esc(secTitle(sec))+'</h1>';
+  qs.forEach(function(q,i){ h += card(q,i); });
+  h += '<div class="card"><button class="ghost big" id="back2">\u2190 Back to sections</button></div>'
+     + '<div class="qnav"><button class="round" id="qprev" aria-label="Previous question">\u2191</button>'
+     + '<button class="round" id="qnext" aria-label="Next question">\u2193</button></div>';
+  app.innerHTML = h;
+  el('nav').classList.remove('hide');
+  el('navL').textContent = done+' of '+qs.length+' answered';
+  el('navT').innerHTML = '<span class="timer" id="tm2">'+esc(S.left)+'</span>';
+  el('navR').classList.add('hide');
+  tickTimer();
+  el('back').onclick = el('back2').onclick = function(){ S.screen='sections'; render(); };
+  el('cnt').onclick = function(){ S.grid = true; openGrid(); };
+  el('qprev').onclick = function(){ jumpQ(-1); };
+  el('qnext').onclick = function(){ jumpQ(1); };
+  wire();
+}
+function optionOrder(q){
+  var arr = (q.options||[]).slice();
+  var seed = hash32(String(S.token||'') + '|' + q.code);
+  var rnd = function(){ seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+  for (var i = arr.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)); var t = arr[i]; arr[i] = arr[j]; arr[j] = t; }
   return arr;
 }
-function pageOf(q) {
-  if (q.source_page_from) return q.source_page_from;
-  var cs = q.crops || [];
-  for (var i = 0; i < cs.length; i++) { if (cs[i] && cs[i].page) return cs[i].page; }
-  return null;
-}
-function statusLabel(s) {
-  if (s === 'not_needed') return '';
-  if (s === 'pending' || s === 'running') return 'being marked';
-  if (s === 'done' || s === 'graded') return 'marked';
-  return s || '';
-}
-
-function renderResults(d) {
-  var p = d.progress || {};
-  var h = '<div class="card"><b>Summary</b>';
-  h += '<p class="muted">' + (p.answered || 0) + ' of ' + (p.total_questions || 0) + ' answered. '
-    + (p.mcq_answered || 0) + ' multiple choice, ' + (p.spoken_answered || 0) + ' spoken. '
-    + (p.graded || 0) + ' graded, ' + (p.awaiting_grade || 0) + ' still being marked.</p>';
-  if (p.marks_possible) h += '<p class="muted">Marks ' + (p.marks_awarded || 0) + ' of ' + p.marks_possible + ' so far.</p>';
-  if (p.awaiting_grade) h += '<p class="muted">Spoken answers are being marked. This page updates by itself.</p>';
-  h += '</div>';
-  (S.sections || []).forEach(function (sec) {
-    var qs = sec.questions || [];
-    if (!qs.length) return;
-    h += '<div class="sec">' + esc(sec.title) + ' - ' + qs.length + ' questions</div>';
-    qs.forEach(function (q) { h += resultCard(q); });
-  });
-  document.getElementById('app').innerHTML = h;
-}
-
-function resultCard(q) {
-  var status = q.grade_status || '';
-  var h = '<div class="card"><div><span class="bd">' + esc(q.code) + '</span><span class="bd">' + esc(q.kind) + '</span>'
-    + (q.marks_awarded !== null && q.marks_awarded !== undefined ? '<span class="bd done">' + esc(q.marks_awarded) + '/' + esc(q.max_marks || q.marks || 1) + '</span>' : '')
-    + (statusLabel(status) ? '<span class="bd">' + esc(statusLabel(status)) + '</span>' : '') + '</div>';
-  h += '<div class="stem">' + esc(q.stem) + '</div>';
-  // 1. recording
-  if (q.recording) {
-    var recPath = (q.recording && q.recording.path) || q.recording;
-    h += '<div class="rec"><audio controls preload="none" src="' + esc(DB.url + '/storage/v1/object/recordings/' + recPath) + '"></audio></div>';
-  }
-  // 2. transcription
-  if (q.transcript) h += '<div class="fx"><b>What you said</b><p>' + esc(q.transcript) + '</p></div>';
-  else if (q.kind !== 'mcq' && q.recording) h += '<p class="muted">Your recording is still being written down.</p>';
-  // 3. feedback
-  if (q.feedback) h += '<div class="fx"><b>Feedback</b><p>' + esc(q.feedback) + '</p></div>';
-  // 4. answer and explanation
-  if (q.kind === 'mcq') {
-    (q.options || []).forEach(function (o) {
-      var cls = 'opt';
-      if (q.correct_option && o.label === q.correct_option) cls += ' sel';
-      h += '<div class="' + cls + '">' + esc(o.label) + '. ' + esc(o.text)
-        + (o.label === q.selected ? ' <b>(your answer)</b>' : '') + '</div>';
+function hash32(str){ var h = 2166136261 >>> 0; for (var i=0;i<str.length;i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h >>> 0; }
+function card(q,i){
+  var a = S.answers[q.code] || {};
+  var h = '<div class="card" id="q-'+esc(q.code)+'">'
+        + '<div class="row"><span class="pill">'+esc(posOf(q.code))+'</span><span class="pill">'+esc(q.kind==='mcq'?'multiple choice':'spoken')+'</span></div>'
+        + '<div class="stem">'+esc(q.stem)+'</div>';
+  if (q.figure_path) h += '<img class="qfig" loading="lazy" src="'+esc(DB.figures+q.figure_path)+'" alt="Figure for this question">';
+  if (q.kind==='mcq') {
+    optionOrder(q).forEach(function(o,j){
+      h += '<button class="opt'+(a.label===o.label?' sel':'')+'" data-code="'+esc(q.code)+'" data-label="'+esc(o.label)+'">'
+         + String.fromCharCode(65+j)+'. '+esc(o.text)+'</button>';
     });
-  } else if (q.typed_text) {
-    h += '<p class="muted"><b>Your answer:</b> ' + esc(q.typed_text) + '</p>';
+  } else {
+    h += '<textarea data-code="'+esc(q.code)+'" placeholder="Type your answer, or record it below">'+esc(a.text||'')+'</textarea>'
+       + recBox(q)
+       + '<div id="tr-'+esc(q.code)+'"></div>';
   }
-  if (q.explanation) h += '<div class="fx"><b>Answer and explanation</b><p>' + esc(q.explanation) + '</p></div>';
-  // 5. images
-  var cs = q.crops || [];
-  if (cs.length) h += '<div class="strip">' + cs.map(function (c) {
-    var path = c.path || c;
-    return '<img src="' + esc(DB.pagesBase + path) + '" alt="Book page" loading="lazy" onerror="this.style.display=(\'none\')">';
-  }).join('') + '</div>';
+  return h+'</div>';
+}
+function wire(){
+  document.querySelectorAll('.opt').forEach(function(b){
+    b.onclick = function(){
+      var code=b.dataset.code, label=b.dataset.label;
+      S.answers[code] = S.answers[code] || {};
+      S.answers[code].label = label;
+      document.querySelectorAll('.opt[data-code="'+code+'"]').forEach(function(x){ x.classList.toggle('sel', x===b); });
+      refreshCounts();
+      rpc(RPC.mcq, { p_token:S.token, p_question_code:code, p_option_label:label }).catch(function(e){ console.error(e); });
+    };
+  });
+  document.querySelectorAll('textarea[data-code]').forEach(function(t){
+    var timer=null;
+    t.oninput = function(){
+      var code=t.dataset.code;
+      S.answers[code]=S.answers[code]||{};
+      S.answers[code].text=t.value;
+      refreshCounts();
+      clearTimeout(timer);
+      timer=setTimeout(function(){ rpc(RPC.typed,{p_token:S.token,p_question_code:code,p_text:t.value}).catch(function(e){console.error(e);}); },900);
+    };
+  });
+  /* Recorder buttons are replaced on every state change, so their clicks are handled once,
+     here, by delegation. Binding them where they are drawn leaves every new button dead. */
+  document.querySelectorAll('img.qfig').forEach(function(im){ im.onclick=function(){ zoom(im.getAttribute('src')); }; });
+  document.querySelectorAll('audio[data-code]').forEach(function(au){ audioSrc(au.dataset.code, au); });
+}
+function jumpQ(dir){
+  var cards = [].slice.call(document.querySelectorAll('#app .card[id^="q-"]'));
+  if (!cards.length) return;
+  var y = window.pageYOffset + 90, best = -1;
+  for (var i=0;i<cards.length;i++){
+    var top = cards[i].getBoundingClientRect().top + window.pageYOffset;
+    if (dir > 0) { if (top > y + 8) { best = i; break; } }
+    else { if (top < y - 8) best = i; }
+  }
+  if (best < 0) best = dir > 0 ? cards.length - 1 : 0;
+  cards[best].scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function refreshCounts(){
+  var sec = S.sections[S.section] || { questions: [] };
+  var done = countIn(sec), n=(sec.questions||[]).length;
+  var c = el('cnt'); if (c) c.textContent = '\u2630 '+done+'/'+n;
+  el('navL').textContent = done+' of '+n+' answered';
+  if (S.grid) openGrid();
+}
+/* What she sees is the question's position in its section, never the internal code. */
+function posOf(code){
+  for (var i = 0; i < (S.sections||[]).length; i++){
+    var qs = (S.sections[i] || {}).questions || [];
+    for (var j = 0; j < qs.length; j++){ if (qs[j].code === code) return j + 1; }
+  }
+  return '';
+}
+function openGrid(){
+  var sec = S.sections[S.section] || { questions: [] };
+  var qs = sec.questions || [];
+  var h = '<div class="sheet" id="sheet"><div class="inner"><div class="spread"><h2>'+esc(secTitle(sec))+'</h2><button class="ghost" id="x">Close</button></div>'
+        + '<p class="sub">'+countIn(sec)+' of '+qs.length+' answered. Tap a number to go to it.</p><div class="grid">';
+  qs.forEach(function(q,i){
+    var cls = isAnswered(q) ? 'done' : '';
+    if (S.blobs[q.code] || (S.answers[q.code] && S.answers[q.code].uploading)) cls = 'up';
+    h += '<button class="gq '+cls+'" data-go="'+esc(q.code)+'">'+(i+1)+'</button>';
+  });
+  h += '</div></div></div>';
+  document.body.insertAdjacentHTML('beforeend', h);
+  el('x').onclick = function(){ el('sheet').remove(); S.grid=false; };
+  el('sheet').onclick = function(e){ if (e.target.id==='sheet') { e.target.remove(); S.grid=false; } };
+  document.querySelectorAll('[data-go]').forEach(function(b){
+    b.onclick = function(){
+      el('sheet').remove(); S.grid=false;
+      var t = el('q-'+b.dataset.go); if (t) t.scrollIntoView({ block:'start' });
+    };
+  });
+}
+function zoom(src){
+  var o = document.createElement('div'); o.className='zoom';
+  o.innerHTML = '<div class="hint">Tap to close. Pinch or scroll to look closer.</div><img src="'+esc(src)+'" alt="">';
+  o.onclick = function(){ o.remove(); };
+  document.body.appendChild(o);
+}
+
+
+/* ---------- recorder (Part 6) ---------- */
+var MAX_REC = 300;
+var IDB = (function(){
+  var dbp = null;
+  function open(){
+    if (dbp) return dbp;
+    dbp = new Promise(function(res, rej){
+      var r = indexedDB.open('pt_takes_v1', 1);
+      r.onupgradeneeded = function(){ r.result.createObjectStore('takes', { keyPath: 'id' }); };
+      r.onsuccess = function(){ res(r.result); };
+      r.onerror = function(){ rej(r.error); };
+    });
+    return dbp;
+  }
+  function tx(mode, fn){
+    return open().then(function(d){ return new Promise(function(res, rej){
+      var t = d.transaction('takes', mode);
+      var req = fn(t.objectStore('takes'));
+      t.oncomplete = function(){ res(req && req.result); };
+      t.onerror = function(){ rej(t.error); };
+    }); });
+  }
+  return {
+    put: function(rec){ return tx('readwrite', function(s){ return s.put(rec); }); },
+    all: function(){ return tx('readonly', function(s){ return s.getAll(); }).then(function(r){ return r || []; }); },
+    del: function(id){ return tx('readwrite', function(s){ return s.delete(id); }); }
+  };
+})();
+function fmtSec(x){ x = Math.max(0, Math.floor(x)); return Math.floor(x/60) + ':' + ('0' + (x%60)).slice(-2); }
+function recElapsed(){ var r = S.rec; return r ? r.acc + (r.paused ? 0 : (Date.now() - r.seg)/1000) : 0; }
+function recBox(q){
+  var a = S.answers[q.code] || {}, t = S.takes[q.code] || null;
+  var live = S.rec && S.rec.code === q.code;
+  var h = '<div class="recbox" id="rb-' + esc(q.code) + '">';
+  if (live) {
+    h += '<div class="rec">' + (S.rec.paused ? '<b>' + (S.rec.soft ? 'Paused (the take keeps recording)' : 'Paused') + '</b>' : '<span class="dot"></span><b>Recording</b>')
+       + ' <b class="timer" id="rt-' + esc(q.code) + '">' + fmtSec(recElapsed()) + '</b> '
+       + (S.rec.paused
+            ? '<button data-act="resume" data-code="' + esc(q.code) + '">Resume</button>'
+            : '<button data-act="pause" data-code="' + esc(q.code) + '">Pause</button>')
+       + ' <button class="green" data-act="finish" data-code="' + esc(q.code) + '">Finish recording</button></div>';
+  } else if (a.sendError) {
+    h += '<div class="rec"><button class="primary" data-act="start" data-code="' + esc(q.code) + '">Record again</button>'
+       + '<span class="err">Your recording did not upload. Your audio is still saved in this browser. (' + esc(a.sendError) + ')</span></div>';
+  } else if (t && t.state === 'ready') {
+    h += '<div class="rec"><button class="green" data-act="send" data-code="' + esc(q.code) + '">Send this answer</button>'
+       + '<button data-act="start" data-code="' + esc(q.code) + '">Re-record</button>'
+       + '<span class="muted">' + fmtSec(t.secs) + ' recorded. Listen, then send.</span></div>'
+       + '<audio controls src="' + esc(t.url) + '"></audio>';
+  } else if (t && t.state === 'sending') {
+    var stageTxt = a.stage === 'upload' ? 'Uploading your recording.'
+      : (a.stage === 'confirm' ? 'Finishing the upload.' : 'Asking the server for a place to put your recording.');
+    h += '<div class="rec"><span class="' + (a.stageErr || a.slow ? 'err' : 'muted') + '">'
+      + (a.stageErr
+          ? 'The upload did not finish (' + esc(a.stageErr) + '). Your recording is safe in this browser and we are still trying.'
+          : (a.slow ? 'This is taking longer than usual. Your recording is safe in this browser and we are still trying.' : stageTxt))
+      + '</span></div>';
+  } else if (a.recording_id && !a.pending) {
+    var fromMs = a.sendStarted || a.uploaded_at;
+    h += '<div class="rec"><button data-act="start" data-code="' + esc(q.code) + '">Record again</button>'
+       + '<span class="' + (a.txFailed && !a.transcript ? 'err' : 'muted') + '">' + (a.transcript ? 'Recording saved. Written down.'
+            : (a.txFailed ? (a.txPlain || 'We could not write this one down this time. Your recording is saved.')
+            : 'Recording saved. Writing it down - <b class="timer" id="tx-' + esc(q.code) + '">' + fmtSec(fromMs ? (Date.now() - fromMs) / 1000 : 0) + '</b> since you pressed stop. You can carry on with other questions.'
+              + (a.slow ? ' <span class="err">This is taking longer than usual, and we are still trying.</span>' : ''))) + '</span></div>'
+       + '<div id="pa-' + esc(q.code) + '"><audio controls preload="none" data-code="' + esc(q.code) + '"></audio></div>';
+  } else if (a.pending) {
+    h += '<div class="rec"><button class="primary" data-act="start" data-code="' + esc(q.code) + '">Record again</button>'
+       + '<span class="err">The last recording did not send. Please record it again.</span></div>';
+  } else {
+    h += '<div class="rec"><button class="primary" data-act="start" data-code="' + esc(q.code) + '">Start recording</button>'
+       + '<span class="muted">or type above</span></div>';
+  }
   return h + '</div>';
 }
-
-function submitTest() {
-  var left = S.questions.length - answeredCount();
-  if (left > 0 && !confirm(left + ' question' + (left === 1 ? '' : 's') + ' not answered yet. Finish anyway?')) return;
-  var btn = document.getElementById('finish');
-  btn.disabled = true;
-  btn.textContent = 'Finishing';
-  rpc(DB.submit, { token: S.token }).then(function () {
-    S.mode = 'results';
-    S.deadline = null;
-    return refresh();
-  }).catch(function (e) {
-    btn.disabled = false;
-    btn.textContent = 'Finish test';
-    showError(e);
+function updateRecBox(code){
+  var box = el('rb-' + code); if (!box) return;
+  var q = S.byCode[code]; if (!q) return;
+  var tmp = document.createElement('div'); tmp.innerHTML = recBox(q);
+  box.replaceWith(tmp.firstChild);
+  var au = document.querySelector('#pa-' + code + ' audio');
+  if (au) audioSrc(code, au);
+}
+function recAction(act, code){
+  if (act === 'start') { startRec(code); return; }
+  if (act === 'finish') { finishRec(); return; }
+  if (act === 'send') { sendTake(code); return; }
+  if (!S.rec || S.rec.code !== code) return;
+  if (act === 'pause') {
+    S.rec.acc += (Date.now() - S.rec.seg) / 1000;
+    S.rec.paused = true;
+    S.rec.soft = true;
+    try {
+      if (S.rec.mr && typeof S.rec.mr.pause === 'function' && S.rec.mr.state === 'recording') {
+        S.rec.mr.pause(); S.rec.soft = false;
+      }
+    } catch (e) { S.rec.soft = true; }
+    updateRecBox(code);
+  } else if (act === 'resume') {
+    var wasSoft = S.rec.soft;
+    S.rec.seg = Date.now();
+    S.rec.paused = false;
+    S.rec.soft = false;
+    try {
+      if (!wasSoft && S.rec.mr && typeof S.rec.mr.resume === 'function' && S.rec.mr.state === 'paused') S.rec.mr.resume();
+    } catch (e) {}
+    updateRecBox(code);
+  }
+}
+function startRec(code){
+  if (S.rec) { alert('Finish the recording that is already running first.'); return; }
+  if (!navigator.mediaDevices || !window.MediaRecorder) {
+    var box = el('rb-' + code);
+    if (box) box.innerHTML = '<div class="rec"><span class="err">This browser cannot record. Open the link in Safari on iPhone or Chrome on Android over https. You can still type your answer.</span></div>';
+    return;
+  }
+  navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } }).then(function(stream){
+    var mr;
+    try { mr = new MediaRecorder(stream); } catch (e) { mr = new MediaRecorder(stream, { mimeType: 'audio/webm' }); }
+    var chunks = [];
+    mr.ondataavailable = function(e){ if (e.data && e.data.size) chunks.push(e.data); };
+    mr.onstop = function(){
+      var stopAt = new Date().toISOString();
+      stream.getTracks().forEach(function(t){ t.stop(); });
+      clearInterval(S.rec && S.rec.timer);
+      var secs = Math.max(1, Math.round(recElapsed()));
+      var type = (mr.mimeType || 'audio/webm').split(';')[0];
+      var blob = new Blob(chunks, { type: type });
+      S.rec = null;
+      if (!blob.size) {
+        var b0 = el('rb-' + code);
+        if (b0) b0.innerHTML = '<div class="rec"><span class="err">Nothing was recorded. Check the microphone and try again.</span></div>';
+        return;
+      }
+      S.takes[code] = { blob: blob, type: type, secs: secs, stopAt: stopAt, state: 'ready', url: URL.createObjectURL(blob) };
+      updateRecBox(code);
+    };
+    S.rec = { code: code, mr: mr, acc: 0, seg: Date.now(), paused: false };
+    mr.start(1000);
+    S.rec.timer = setInterval(function(){
+      var e = el('rt-' + code);
+      if (e) e.textContent = fmtSec(recElapsed());
+      if (recElapsed() >= MAX_REC) finishRec();
+    }, 500);
+    updateRecBox(code);
+  }).catch(function(e){
+    var m = (e && e.name === 'NotAllowedError')
+      ? 'Microphone is blocked. Tap Allow when the browser asks, or turn the microphone on for this site in the browser settings, then try again. You can still type your answer.'
+      : (e && e.name === 'NotFoundError') ? 'No microphone found on this device. You can still type your answer.'
+      : 'Could not start the microphone: ' + (e && e.name || e) + '. You can still type your answer.';
+    var box = el('rb-' + code);
+    if (box) box.innerHTML = '<div class="rec"><span class="err">' + esc(m) + '</span></div>';
   });
 }
-
-function refresh() {
-  return rpc(DB.results, { token: S.token }).then(function (d) {
-    S.sections = d.sections || [];
-    S.questions = [];
-    var keep = S.answers;
-    S.answers = {};
-    S.sections.forEach(function (sec) {
-      (sec.questions || []).forEach(function (q) {
-        S.questions.push(q);
-        var prev = keep[q.code] || {};
-        var serverText = q.typed_text || '';
-        var localText = prev.localText || '';
-        S.answers[q.code] = {
-          label: q.selected || null,
-          text: localText.length > serverText.length ? localText : serverText,
-          localText: localText,
-          recording_id: (q.recording && (q.recording.path || q.recording.id)) || q.recording || null,
-          transcript: q.transcript || null,
-          grade_status: q.grade_status || null
+function finishRec(){ if (S.rec && S.rec.mr && S.rec.mr.state !== 'inactive') S.rec.mr.stop(); }
+function sha256hex(buf){
+  return crypto.subtle.digest('SHA-256', buf).then(function(d){
+    return Array.prototype.map.call(new Uint8Array(d), function(b){ return ('0' + b.toString(16)).slice(-2); }).join('');
+  });
+}
+/* Sending never fails in front of her: it retries quietly until it lands. */
+function sendFail(code, why){
+  S.answers[code] = S.answers[code] || {};
+  S.answers[code].sendError = why;
+  S.answers[code].pending = false;
+  delete S.takes[code];
+  updateRecBox(code);
+}
+function sendTake(code, attemptNo){
+  var t = S.takes[code];
+  if (!t) return;
+  t.stopMs = t.stopMs || new Date(t.stopAt || Date.now()).getTime();
+  S.answers[code] = S.answers[code] || {};
+  S.answers[code].sendStarted = t.stopMs;
+  S.answers[code].slow = false;
+  S.answers[code].txFailed = false;
+  startTxTicker();
+  t.id = t.id || (String(S.attempt || 'x') + '|' + code + '|' + (t.stopAt || Date.now()));
+  if (!t.saved) {
+    t.saved = true;
+    IDB.put({ id: t.id, attempt: String(S.attempt || ''), code: code, blob: t.blob, type: t.type, secs: t.secs, stopAt: t.stopAt }).catch(function(){});
+  }
+  attemptNo = attemptNo || 0;
+  t.state = 'sending'; updateRecBox(code);
+  var stage = function(name, err){
+    S.answers[code] = S.answers[code] || {};
+    S.answers[code].stage = name;
+    S.answers[code].stageErr = err || null;
+    updateRecBox(code);
+  };
+  stage('slot');
+  t.blob.arrayBuffer().then(function(buf){
+    return sha256hex(buf).then(function(sha){
+      return rpc(RPC.upload, { p_token: S.token, p_question_code: code, p_mime: t.type }).then(function(u){
+        if (Array.isArray(u)) u = u[0];
+        if (!u || !u.storage_path) throw new Error('the server did not give an upload path for this question');
+        stage('upload');
+        var put = function(){
+          return fetch(DB.url + '/storage/v1/object/recordings/' + u.storage_path, {
+            method: 'POST',
+            headers: { apikey: DB.key, Authorization: 'Bearer ' + DB.key, 'Content-Type': t.type },
+            body: buf
+          });
         };
+        /* A plain POST. If the object is already there the server answers 409 or 400
+           KeyAlreadyExists, which is success: the bytes are where we want them. confirm_recording
+           is what actually checks the object and its size. */
+        var okPut = function(r){
+          if (r.ok) return true;
+          if (r.status === 409) return true;
+          return r.text().then(function(txt){
+            if (r.status === 400 && txt.indexOf('KeyAlreadyExists') > -1) return true;
+            if (txt.indexOf('Duplicate') > -1) return true;
+            throw new Error('upload ' + r.status + ' ' + txt.slice(0,100));
+          });
+        };
+        return put().then(okPut).then(function(){
+          stage('confirm');
+          return rpc(RPC.confirm, { p_token: S.token, p_question_code: code, p_duration_sec: t.secs, p_bytes: buf.byteLength, p_sha256: sha, p_stopped_at: new Date(t.stopAt || Date.now()).toISOString() });
+        }).then(function(){ return u.storage_path; });
       });
     });
-    S.progress = d.progress || null;
-    if (d.attempt && d.attempt.status && d.attempt.status !== 'open' && d.attempt.status !== 'in_progress') S.mode = 'results';
+  }).then(function(path){
+    S.answers[code] = S.answers[code] || {};
+    S.answers[code].recording_id = path;
+    S.answers[code].pending = false;
+    S.answers[code].sendError = null;
+    S.answers[code].uploaded_at = Date.now();
+    if (t.id) IDB.del(t.id).catch(function(){});
+    delete S.takes[code];
+    updateRecBox(code);
+    refreshCounts();
+    startTxTicker(code);
+    pollTranscript(code, 0);
+  }).catch(function(e){
+    var why = String((e && e.message) || e || 'unknown');
+    S.answers[code] = S.answers[code] || {};
+    S.answers[code].sendError = why;
+    S.answers[code].stageErr = why;
+    t.state = 'sending'; updateRecBox(code);
+    if (Date.now() - (t.stopMs || 0) >= (TX_DEADLINE - 5) * 1000) { sendFail(code, why); return; }
+    var wait2 = [2000, 4000, 8000, 15000, 30000][Math.min(attemptNo, 4)];
+    setTimeout(function(){ sendTake(code, attemptNo + 1); }, wait2);
+  });
+}
+/* The transcript arrives after the send. It fills the box only if she has not written anything. */
+/* One ticker for every answer that is still waiting to be written down, so a second recording
+   cannot stop the first one counting and nothing stalls at 0:00 while she is on another question. */
+/* The written copy has a hard deadline, counted from the moment she presses stop.
+   Ninety seconds: a normal answer is written down well inside that. Past it the page stops
+   waiting, keeps the audio, says plainly that it could not write this one down, and offers
+   Record again. Fifteen seconds with no progress at all says so instead of counting silently. */
+function secTitle(sec) {
+  var t = String((sec && sec.title) || '').trim();
+  var num = (t.match(/(\d+)/) || [])[1];
+  var rest = t.replace(/^\s*section\s*\d+\s*[-\u2013\u2014\u00b7:]*\s*/i, '').trim();
+  if (/^mcqs?$/i.test(rest)) rest = 'MCQ';
+  if (num && rest) return 'Section ' + num + ', ' + rest;
+  return t || rest;
+}
+var TX_DEADLINE = 90;
+var TX_SLOW = 15;
+function startTxTicker(){
+  if (S.txTick) return;
+  S.txTick = setInterval(function(){
+    var pending = false;
+    Object.keys(S.answers || {}).forEach(function(c){
+      var a = S.answers[c] || {};
+      if (a.transcript || a.txFailed) return;
+      var from = a.sendStarted || a.uploaded_at;
+      if (!from) return;
+      var s = (Date.now() - from) / 1000;
+      if (s >= TX_DEADLINE) { txStalled(c); return; }
+      pending = true;
+      if (!a.uploaded_at && !a.slow && s >= TX_SLOW) { a.slow = true; updateRecBox(c); }
+      var e = el('tx-' + c);
+      if (e) e.textContent = fmtSec(s);
+    });
+    if (!pending) { clearInterval(S.txTick); S.txTick = null; }
+  }, 1000);
+}
+/* What the writing-down step said, in plain words. The reason itself comes from the database:
+   the transcription worker releases a recording with a status and a reason, and the paper carries
+   them on the question. Two kinds of release, and she is told which one happened. */
+function txWhyFrom(q){
+  var r = q && q.recording; if (!r) return null;
+  var st = String(r.transcribe_status || r.status || '');
+  var why = r.transcribe_reason || r.reason || '';
+  if (st === 'error' || st === 'failed') return why || 'the writing-down step stopped without giving a reason';
+  if (why && !(q && q.transcript)) return why;
+  return null;
+}
+function txPlain(why){
+  var w = String(why || '');
+  if (/not an answer|mic.?check|no speech|nothing spoken|not hers|silent|does not answer|not a decodable/i.test(w))
+    return 'This recording was not written down because it was not heard as an answer to the question.';
+  return 'This recording was not written down because of a problem on our side.';
+}
+function txFailBox(code, plain, why){
+  var a0 = S.answers[code] || {};
+  a0.txFailed = true;
+  a0.txPlain = plain;
+  a0.txReason = why || null;
+  updateRecBox(code);
+  var host = el('tr-' + code);
+  if (host && !host.dataset.asked) {
+    host.dataset.asked = '1';
+    host.innerHTML = '<p class="err">' + esc(plain) + '</p>'
+      + (why ? '<p class="muted">What the transcription step said: ' + esc(String(why)) + '</p>' : '')
+      + '<p class="muted">Your recording is saved. Press Record again to try again.</p>'
+      + '<button data-act="start" data-code="' + esc(code) + '">Record again</button>';
+  }
+}
+function txStalled(code){
+  txFailBox(code, 'We could not write this one down within ninety seconds. Your recording is saved.', null);
+}
+function pollTranscript(code, n){
+  rpc(RPC.paper, { p_token: S.token }).then(function(d){
+    var found = null;
+    (d && d.sections || []).forEach(function(sec){ (sec.questions||[]).forEach(function(q){ if (q.code === code) found = q; }); });
+    if (!found || !found.transcript) {
+      var ax = S.answers[code] || {};
+      var whyTx = txWhyFrom(found);
+      if (whyTx) { txFailBox(code, txPlain(whyTx), whyTx); return; }
+      var fromTx = ax.sendStarted || ax.uploaded_at;
+      if (fromTx && (Date.now() - fromTx) / 1000 >= TX_DEADLINE) { txStalled(code); return; }
+      setTimeout(function(){ pollTranscript(code, n + 1); }, (n < 30 ? 2000 : 5000)); return;
+    }
+    var a = S.answers[code] || {};
+    var box = document.querySelector('textarea[data-code="' + code + '"]');
+    a.transcript = found.transcript;
+    updateRecBox(code);
+    if (!a.text || !String(a.text).trim()) {
+      a.text = found.transcript; a.fromTranscript = true;
+      if (box) box.value = found.transcript;
+      rpc(RPC.typed, { p_token: S.token, p_question_code: code, p_text: found.transcript }).catch(function(){});
+      refreshCounts();
+      var note = el('tr-' + code);
+      if (note) note.innerHTML = '<p class="muted">Written down from your recording. Edit it if anything is wrong.</p>';
+    } else {
+      var host = el('tr-' + code);
+      if (host && !host.dataset.asked) {
+        host.dataset.asked = '1';
+        host.innerHTML = '<p class="muted">Your recording has been written down as well.</p>'
+          + '<button data-replace="' + esc(code) + '">Replace the text you have written with transcription of new voice slot</button>';
+        var rb = host.querySelector('[data-replace]');
+        rb.onclick = function(){
+          var ta = document.querySelector('textarea[data-code="' + code + '"]');
+          if (ta) ta.value = found.transcript;
+          S.answers[code].text = found.transcript; S.answers[code].fromTranscript = true;
+          rpc(RPC.typed, { p_token: S.token, p_question_code: code, p_text: found.transcript }).catch(function(){});
+          host.innerHTML = '<p class="muted">Replaced with the transcription.</p>';
+          refreshCounts();
+        };
+      }
+    }
+  }).catch(function(){ if (n > 40) { txStalled(code); return; } setTimeout(function(){ pollTranscript(code, n + 1); }, 3000); });
+}
+
+function resumePendingTakes(){
+  if (!S.attempt) return;
+  IDB.all().then(function(rows){
+    (rows || []).forEach(function(r){
+      if (String(r.attempt) !== String(S.attempt)) return;
+      if (S.takes[r.code]) return;
+      if (S.answers[r.code] && S.answers[r.code].recording_id && !S.answers[r.code].pending) { IDB.del(r.id).catch(function(){}); return; }
+      S.takes[r.code] = { id: r.id, blob: r.blob, type: r.type, secs: r.secs, stopAt: r.stopAt, state: 'sending', saved: true };
+      sendTake(r.code, 0);
+    });
+  }).catch(function(){});
+}
+/* ---------- paper ---------- */
+function loadPaper(){
+  /* While the attempt is open the page never touches a table: the paper comes from
+     get_attempt_paper, which carries no key material. Results come from get_results,
+     which only reveals the key after submit. */
+  var open = !S.mode || S.mode !== 'results';
+  var call = open ? rpc(RPC.paper, { p_token: S.token }) : rpc(RPC.results, { p_token: S.token });
+  return call.then(function(d){
+    if (!d) throw new Error('the attempt could not be read');
+    S.sections = d.sections || [];
+    S.byCode = {};
+    (S.sections||[]).forEach(function(sec){ (sec.questions||[]).forEach(function(q){ S.byCode[q.code] = q; }); });
+    var keep = S.answers; S.answers = {};
+    allQuestions().forEach(function(q){
+      var prev = keep[q.code] || {};
+      var serverText = q.typed_text || '';
+      S.answers[q.code] = {
+        label: q.selected || null,
+        text: (prev.localText && prev.localText.length > serverText.length) ? prev.localText : (serverText || prev.text || ''),
+        localText: prev.localText || '',
+        recording_id: (q.recording && (q.recording.path || q.recording.id)) || null,
+        recording_path: (q.recording && q.recording.path) || null,
+        recording_bytes: q.recording ? q.recording.bytes : null,
+        pending: !!(q.recording && q.recording.bytes == null),
+        transcript: q.transcript || null
+      };
+    });
+    allQuestions().forEach(function(q){
+      var a = S.answers[q.code];
+      if (!a || !q.transcript) return;
+      if (!a.text || !String(a.text).trim()) {
+        a.text = q.transcript; a.fromTranscript = true;
+        rpc(RPC.typed, { p_token:S.token, p_question_code:q.code, p_text:q.transcript }).catch(function(){});
+      }
+    });
     if (d.attempt && d.attempt.deadline_at) S.deadline = new Date(d.attempt.deadline_at).getTime();
-    if (S.mode === 'results') { renderResults(d); setHeader(); } else { render(); }
+    if (d.attempt && ['submitted','graded','abandoned'].indexOf(d.attempt.status) > -1) S.mode = 'results';
+    else resumePendingTakes();
     return d;
   });
 }
-
-function subscribe() {
-  if (!S.attempt) return;
-  var ws;
-  try { ws = new WebSocket(DB.url.replace('https://', 'wss://') + '/realtime/v1/websocket?apikey=' + DB.key + '&vsn=1.0.0'); } catch (e) { return; }
-  ws.onopen = function () {
-    document.getElementById('conn').textContent = 'live';
-    ws.send(JSON.stringify({ topic: 'realtime:public:attempt_answers:attempt_id=eq.' + S.attempt, event: 'phx_join', payload: { config: { broadcast: { self: false }, postgres_changes: [{ event: '*', schema: 'public', table: 'attempt_answers', filter: 'attempt_id=eq.' + S.attempt }] } }, ref: '1' }));
+function audioUrl(code){
+  /* The single place audio comes from. No key, no storage path, no signed URL. */
+  return DB.proxy + '?token=' + encodeURIComponent(S.token) + '&code=' + encodeURIComponent(code);
+}
+function audioSrc(code, node){
+  if (!S.urls[code]) S.urls[code] = audioUrl(code);
+  node.src = S.urls[code];
+  node.onerror = function(){
+    var box = node.parentNode;
+    if (box) { box.innerHTML = '<p class="muted">No recording saved for this question yet.</p>'; }
   };
-  ws.onmessage = function (m) {
-    var d = {};
-    try { d = JSON.parse(m.data); } catch (e) { return; }
-    if (/postgres_changes|INSERT|UPDATE/.test(d.event || '')) refresh().catch(function () {});
-  };
-  ws.onclose = function () { document.getElementById('conn').textContent = 'polling'; };
-  ws.onerror = function () { document.getElementById('conn').textContent = 'polling'; };
+}
+function submitTest(){
+  var left = allQuestions().length - answeredTotal();
+  var msg = left ? (left+' question'+(left===1?'':'s')+' not answered yet. Submit anyway?') : 'Submit the test? You cannot change answers afterwards.';
+  if (!confirm(msg)) return;
+  var b = el('sub'); b.disabled = true; b.textContent = 'Submitting';
+  rpc(RPC.submit, { p_token: S.token }).then(function(){ S.mode = 'results'; return loadPaper(); })
+    .then(function(){ S.deadline=null; S.screen='results'; render(); })
+    .catch(function(e){ b.disabled=false; b.textContent='Submit test'; el('subst').innerHTML='<span class="err">'+esc(e.message)+'</span>'; });
 }
 
-function poll() {
-  if (S.poll) clearInterval(S.poll);
-  S.poll = setInterval(function () {
-    if (document.getElementById('conn').textContent === 'live') return;
-    refresh().catch(function () {});
-  }, 2000);
+/* ---------- results ---------- */
+function feedbackText(fb){
+  if (!fb) return '';
+  if (typeof fb === 'string') return fb;
+  var out = [];
+  if (fb.note) out.push(String(fb.note));
+  if (fb.hits && fb.hits.length) out.push('What you got: ' + fb.hits.join('; ') + '.');
+  if (fb.missed && fb.missed.length) out.push('What the answer needed that was not there: ' + fb.missed.join('; ') + '.');
+  return out.join(' ');
 }
-
-document.addEventListener('click', function (e) {
-  var t = e.target;
-  if (t && t.classList && t.classList.contains('qfig')) {
-    var ov = document.createElement('div'); ov.className = 'zoom';
-    var im = document.createElement('img'); im.src = t.src; im.alt = t.alt || 'Figure';
-    ov.appendChild(im); document.body.appendChild(ov);
-    ov.addEventListener('click', function () { ov.remove(); });
-  }
-});
-
-fetch(DB.url + '/rest/v1/tests?slug=eq.' + encodeURIComponent(DB.slug) + '&select=title', { headers: { apikey: DB.key, Authorization: 'Bearer ' + DB.key } })
-  .then(function (r) { return r.json(); })
-  .then(function (rows) { if (rows && rows[0] && rows[0].title) { S.testTitle = rows[0].title; setHeader(); } })
-  .catch(function () {});
-
-rpc(DB.start, { slug: DB.slug, name: personName(), device: { id: deviceId(), ua: navigator.userAgent.slice(0, 80) } })
-  .then(function (r) {
-    var row = Array.isArray(r) ? r[0] : r;
-    if (!row || !row.out_access_token) throw new Error('start_attempt returned no token: ' + JSON.stringify(r).slice(0, 200));
-    S.token = row.out_access_token;
-    S.attempt = row.out_attempt_id;
-    if (row.out_duration_minutes) S.deadline = Date.now() + row.out_duration_minutes * 60000;
-    setInterval(tick, 1000);
-    tick();
-    return refresh().then(function () { subscribe(); poll(); });
-  })
-  .catch(function (e) {
-    document.getElementById('ttl').textContent = 'Could not start the test';
-    document.getElementById('sub').textContent = '';
-    document.getElementById('app').innerHTML = '<div class="card"><b class="err">' + esc(e.message) + '</b><p class="muted">Nothing was lost. Tell Krishna and he will fix it before you try again.</p></div>';
-    console.error(e);
+function otherSlug(done){
+  return fetch(DB.url + '/rest/v1/rpc/test_summary', { method: 'POST', headers: { apikey: DB.key, Authorization: 'Bearer ' + DB.key, 'Content-Type': 'application/json' }, body: '{}' })
+    .then(function(r){ return r.json(); })
+    .then(function(rows){ var o = (rows||[]).filter(function(t){ return t.slug !== DB.slug; })[0]; done(o ? o.slug : null); })
+    .catch(function(){ done(null); });
+}
+function renderResults(app){
+  var h = '<h1>Results</h1><p class="sub">'+esc((S.test&&S.test.title)||'')+' \u00b7 '+esc(DB.name)+'</p>';
+  (S.sections||[]).forEach(function(sec){
+    var qs = sec.questions||[];
+    if (!qs.length) return;
+    h += '<div class="card"><h2>'+esc(secTitle(sec))+'</h2><p class="sub">'+qs.length+' questions \u00b7 '+countIn(sec)+' answered</p></div>';
+    qs.forEach(function(q){ h += resultCard(q); });
   });
+  h += '<div class="card"><h2>What next</h2>'
+     + '<p><button class="primary big" id="again">Attempt this test again</button></p>'
+     + '<p class="sub">A new attempt starts fresh. This result stays as it is.</p>'
+     + '<p><button class="ghost big" id="other">Go to the other test</button></p></div>';
+  app.innerHTML = h;
+  document.querySelectorAll('img.qfig, img.crop').forEach(function(im){ im.onclick=function(){ zoom(im.getAttribute('src')); }; });
+  document.querySelectorAll('audio[data-code]').forEach(function(au){ audioSrc(au.dataset.code, au); });
+  var ag = el('again');
+  if (ag) ag.onclick = function(){
+    ag.disabled = true; ag.textContent = 'Opening the start screen';
+    S.token = null; S.mode = null; S.attempt = null; S.sections = []; S.answers = {}; S.byCode = {}; S.takes = {}; S.rec = null;
+    S.screen = 'start';
+    loadAttempts().then(function(){ render(); }).catch(function(){ render(); });
+  };
+  var ot = el('other');
+  if (ot) ot.onclick = function(){
+    ot.disabled = true; ot.textContent = 'Looking for the other test';
+    otherSlug(function(slug){
+      if (!slug) { ot.disabled = false; ot.textContent = 'Go to the other test'; return; }
+      location.href = 'test.html?test=' + encodeURIComponent(slug) + '&name=' + encodeURIComponent(DB.name);
+    });
+  };
+}
+function resultCard(q){
+  var a = S.answers[q.code] || {};
+  var h = '<div class="card"><div class="row"><span class="pill">'+esc(posOf(q.code))+'</span>'
+        + (q.level ? '<span class="pill">'+esc(levelWord(q.level))+'</span>' : '')
+        + (isAnswered(q) ? '' : '<span class="pill">not attempted</span>')+'</div>'
+        + '<div class="stem">'+esc(q.stem)+'</div>';
+  if (q.recording && q.recording.path) h += '<div><audio controls preload="none" data-code="'+esc(q.code)+'"></audio></div>';
+  if (q.transcript) h += '<div class="fx"><b>What you said</b><p>'+esc(q.transcript)+'</p></div>';
+  if (q.kind==='mcq') {
+    optionOrder(q).forEach(function(o){
+      var cls='opt';
+      if (q.correct_option && o.label===q.correct_option) cls+=' ok';
+      else if (a.label===o.label) cls+=' bad';
+      h += '<div class="'+cls+'">'+esc(o.label)+'. '+esc(o.text)+(a.label===o.label?' <b>(your answer)</b>':'')+'</div>';
+    });
+  } else if (q.typed_text) {
+    h += '<div class="fx"><b>Your answer</b><p>'+esc(q.typed_text)+'</p></div>';
+  }
+  var fbt = feedbackText(q.feedback);
+  if (fbt) h += '<div class="fx"><b>Feedback</b><p>'+esc(fbt)+'</p></div>';
+  if (q.explanation) h += '<div class="fx"><b>Answer and explanation</b><p>'+esc(q.explanation)+'</p></div>';
+  var cs = q.crops || [];
+  if (cs.length) {
+    h += '<div class="strip">'+cs.map(function(c){
+      var p = c.path || c;
+      return '<img class="crop" loading="lazy" src="'+esc(DB.pages+p)+'" alt="Book page">';
+    }).join('')+'</div>';
+  }
+  return h+'</div>';
+}
+function levelWord(l){ return ({1:'easy',2:'medium',3:'hard'})[l] || ('level '+l); }
+
+/* ---------- misc ---------- */
+function deviceId(){
+  var d = localStorage.getItem('pt_device_v1');
+  if (!d) { d='d-'+Math.random().toString(36).slice(2,10); localStorage.setItem('pt_device_v1', d); }
+  return d;
+}
+function shortId(t){ return t ? String(t).slice(0,8) : ''; }
+function fmtWhen(iso){
+  if (!iso) return '';
+  try { return new Date(iso).toLocaleString(); } catch(e){ return iso; }
+}
+document.addEventListener('click', function(e){
+  var t = e.target;
+  if (!t || !t.closest) return;
+  var b = t.closest('[data-act]');
+  if (b) { recAction(b.dataset.act, b.dataset.code); return; }
+}, false);
+window.addEventListener('beforeunload', function(e){ if (S.rec) { e.preventDefault(); e.returnValue=''; } });
+
+/* ---------- one page, many attempts ----------
+   Every attempt is its own row with its own token and its own clock. Opening the page never
+   creates an attempt: only the New attempt button does, and it never touches another one. */
+function normAttempt(r){
+  var row = Array.isArray(r) ? r[0] : r;
+  if (!row) return null;
+  return {
+    attempt_id: row.attempt_id || row.out_attempt_id || row.id || null,
+    access_token: row.access_token || row.out_access_token || row.token || null,
+    status: row.status || row.out_status || 'in_progress',
+    started_at: row.started_at || row.out_started_at || null,
+    deadline_at: row.deadline_at || row.out_deadline_at || null,
+    seconds_left: (row.seconds_left != null ? row.seconds_left : (row.out_seconds_left != null ? row.out_seconds_left : null)),
+    duration_minutes: row.duration_minutes || row.out_duration_minutes || null,
+    answered: (row.answered != null ? row.answered : 0),
+    total: (row.total != null ? row.total : 0)
+  };
+}
+function loadAttempts(){
+  return rpc('list_attempts', { p_test_slug: DB.slug, p_person_name: DB.name }).then(function(r){
+    var rows = Array.isArray(r) ? r : (r ? [r] : []);
+    S.attempts = rows.map(normAttempt).filter(function(a){ return a && a.attempt_id && a.status !== 'abandoned'; });
+    return S.attempts;
+  }).catch(function(e){
+    console.error('list_attempts', e);
+    return findAttempt().then(function(info){
+      var a = info && info.found ? normAttempt({ attempt_id: info.attempt_id || info.out_attempt_id, access_token: info.access_token || info.out_access_token, status: info.status, started_at: info.started_at }) : null;
+      S.attempts = (a && a.attempt_id) ? [a] : [];
+      return S.attempts;
+    });
+  });
+}
+function boot(){
+  if (!DB.slug) return renderChooser();
+  api('tests?select=title,duration_minutes&slug=eq.'+encodeURIComponent(DB.slug))
+    .then(function(rows){ S.test = (rows && rows[0]) || null; return loadAttempts(); })
+    .then(function(){ S.screen = 'start'; render(); })
+    .catch(function(e){ S.screen = 'start'; render(); console.error(e); });
+}
+function openAttempt(a, btn){
+  var old = btn && btn.textContent;
+  if (btn) { btn.disabled = true; btn.textContent = 'Opening'; }
+  return rpc('resume_attempt', { p_attempt_id: a.attempt_id, p_access_token: a.access_token }).then(function(r){
+    var row = Array.isArray(r) ? r[0] : r;
+    var st = (row && (row.status || row.out_status)) || '';
+    if (row && (row.found === false || (st && st !== 'in_progress'))) {
+      S.note = 'That attempt is not open any more, so it was not opened.';
+      return loadAttempts().then(function(){ S.screen = 'start'; render(); });
+    }
+    S.token = a.access_token; S.attempt = a.attempt_id; S.mode = null; S.note = null;
+    if (a.deadline_at) S.deadline = new Date(a.deadline_at).getTime();
+    else if (a.seconds_left != null) S.deadline = Date.now() + a.seconds_left * 1000;
+    if (S.tickInt) clearInterval(S.tickInt);
+    S.tickInt = setInterval(tickTimer, 1000); tickTimer();
+    return loadPaper().then(function(){ S.screen = 'sections'; render(); });
+  }).catch(function(e){
+    if (btn) { btn.disabled = false; btn.textContent = old; }
+    el('app').insertAdjacentHTML('afterbegin','<div class="card"><p class="err">Could not open that attempt: '+esc(e.message)+'</p></div>');
+  });
+}
+function newAttempt(btn){
+  if (!confirm('Start a new attempt? Every attempt listed here stays exactly as it is, with its own answers and its own clock. Nothing is submitted and nothing is deleted.')) return;
+  var old = btn.textContent; btn.disabled = true; btn.textContent = 'Starting';
+  return rpc('start_attempt', { p_test_slug: DB.slug, p_person_name: DB.name, p_device: { id: deviceId(), ua: navigator.userAgent.slice(0,80) } }).then(function(r){
+    var a = normAttempt(r);
+    if (!a || !a.access_token) throw new Error('no token came back: ' + JSON.stringify(r).slice(0,160));
+    S.token = a.access_token; S.attempt = a.attempt_id; S.mode = null; S.note = null;
+    S.deadline = a.deadline_at ? new Date(a.deadline_at).getTime() : (a.duration_minutes ? Date.now() + a.duration_minutes*60000 : null);
+    if (S.tickInt) clearInterval(S.tickInt);
+    S.tickInt = setInterval(tickTimer, 1000); tickTimer();
+    return loadPaper().then(function(){ S.screen = 'sections'; render(); });
+  }).catch(function(e){
+    btn.disabled = false; btn.textContent = old;
+    el('app').insertAdjacentHTML('afterbegin','<div class="card"><p class="err">Could not start a new attempt: '+esc(e.message)+'</p></div>');
+  });
+}
+function startAttempt(btn){ return newAttempt(btn); }
+function startOver(btn){ return newAttempt(btn); }
+function attemptCard(a){
+  var st = a.status;
+  var label = st === 'in_progress' ? 'Open' : 'Submitted';
+  var when = a.started_at ? fmtWhen(a.started_at) : 'earlier';
+  var counts = a.total ? (a.answered + ' of ' + a.total + ' answered') : (a.answered + ' answered');
+  var h = '<div class="card"><div class="spread"><h2>Started ' + esc(when) + '</h2><span class="pill ' + (st === 'in_progress' ? 'part' : 'ok') + '">' + esc(label) + '</span></div>'
+        + '<p class="sub">' + esc(counts) + (st === 'in_progress' && a.seconds_left != null ? ' \u00b7 ' + esc(fmtSec(Math.max(0, a.seconds_left))) + ' left' : '') + '</p>';
+  if (st === 'in_progress') h += '<p><button class="primary big" data-open="' + esc(a.attempt_id) + '">Continue</button></p>';
+  else h += '<p><button data-res="' + esc(a.attempt_id) + '">View results</button></p>';
+  return h + '</div>';
+}
+function renderStart(app){
+  var t = S.test || {};
+  var list = S.attempts || [];
+  var h = '<h1>' + esc(t.title || 'Pharmacology test') + '</h1>';
+  if (S.note) h += '<div class="card"><p class="muted">' + esc(S.note) + '</p></div>';
+  h += '<div class="card"><h2>Before you start</h2><ul class="muted">'
+     + '<li>' + esc(t.duration_minutes || 60) + ' minutes for the whole test. The clock starts when an attempt starts, not before. After zero it keeps counting in red and nothing stops.</li>'
+     + '<li>Answer by speaking or by typing. Every question can be answered either way.</li>'
+     + '<li>You can move between questions freely. Your answers save as you go.</li>'
+     + '<li>Check your microphone before you begin, so a broken one is found before the clock starts.</li>'
+     + '</ul></div>';
+  h += '<div class="card"><h2>Your attempts</h2>';
+  if (list.length) {
+    h += '<p class="sub">Each one keeps its own answers and its own clock.</p>';
+    list.forEach(function(a){ h += attemptCard(a); });
+  } else {
+    h += '<p class="sub">You have not started this test yet.</p>';
+  }
+  h += '</div>';
+  h += '<div class="card"><h2>New attempt</h2><p class="sub">Adds one attempt. Every attempt above stays exactly as it is.</p>'
+     + '<p><button class="green big" id="newa">New attempt</button></p></div>';
+  h += '<div class="card"><h2>Microphone check</h2><p class="sub">Record a few seconds and listen to it back.</p>'
+     + '<p><button id="mic">Open the microphone check</button> <span id="micres" class="muted"></span></p></div>';
+  app.innerHTML = h;
+  el('mic').onclick = function(){ S.screen = 'mic'; render(); };
+  var nb = el('newa');
+  if (nb) nb.onclick = function(){ newAttempt(nb); };
+  app.querySelectorAll('[data-open]').forEach(function(b){
+    b.onclick = function(){
+      var a = (S.attempts || []).filter(function(x){ return x.attempt_id === b.dataset.open; })[0];
+      if (a) openAttempt(a, b);
+    };
+  });
+  app.querySelectorAll('[data-res]').forEach(function(b){
+    b.onclick = function(){
+      var a = (S.attempts || []).filter(function(x){ return x.attempt_id === b.dataset.res; })[0];
+      if (!a) return;
+      S.token = a.access_token; S.attempt = a.attempt_id; S.mode = 'results';
+      b.disabled = true; b.textContent = 'Opening';
+      loadPaper().then(function(){ S.screen = 'results'; render(); }).catch(function(){ b.disabled = false; b.textContent = 'View results'; });
+    };
+  });
+}
+function abandonCurrent(){
+  if (!S.attempt || !S.token) return;
+  if (!confirm('Close this attempt? It is marked closed and not graded. Nothing you answered is deleted. Your other attempts are not touched.')) return;
+  return rpc('abandon_attempt_by_id', { p_attempt_id: S.attempt, p_access_token: S.token }).then(function(){
+    S.token = null; S.attempt = null; S.mode = null; S.sections = []; S.answers = {}; S.byCode = {}; S.takes = {}; S.rec = null; S.deadline = null; S.note = null;
+    if (S.tickInt) clearInterval(S.tickInt);
+    return loadAttempts().then(function(){ S.screen = 'start'; render(); });
+  }).catch(function(e){
+    el('app').insertAdjacentHTML('afterbegin','<div class="card"><p class="err">That attempt could not be closed: '+esc(e.message)+'</p></div>');
+  });
+}
+function renderSections(app){
+  var h = '<h1>' + esc((S.test && S.test.title) || 'Test') + '</h1>'
+    + '<p class="sub"><span class="timer" id="tm">' + esc(S.left) + '</span> left \u00b7 attempt <b>' + esc(shortId(S.token)) + '</b> for ' + esc(DB.name) + '</p>';
+  (S.sections || []).forEach(function(sec, i){
+    var n = (sec.questions || []).length, done = countIn(sec);
+    var state = done === 0 ? '<span class="pill">Not started</span>' : (done >= n ? '<span class="pill ok">All answered</span>' : '<span class="pill part">' + done + ' of ' + n + ' answered</span>');
+    h += '<div class="card"><div class="spread"><h2>' + esc(secTitle(sec)) + '</h2>' + state + '</div>'
+       + '<p class="sub">' + n + ' questions \u00b7 ' + esc(sec.kind === 'mcq' ? 'multiple choice' : 'spoken answers') + '</p>'
+       + '<p><button class="primary" data-sec="' + i + '">' + (done ? 'Continue' : 'Open') + '</button></p></div>';
+  });
+  h += '<div class="card"><p class="sub">Submit once, when you are finished. Every question is graded afterwards.</p><p><button class="green big" id="sub">Submit test</button></p><p class="sub" id="subst"></p></div>';
+  h += '<div class="card"><p class="sub">This closes the attempt you are looking at. Your other attempts are not touched.</p><p><button class="ghost" id="closea">Close this attempt</button></p></div>';
+  app.innerHTML = h;
+  tickTimer();
+  app.querySelectorAll('[data-sec]').forEach(function(b){ b.onclick = function(){ S.section = +b.dataset.sec; S.screen = 'section'; render(); }; });
+  el('sub').onclick = submitTest;
+  var ca = el('closea');
+  if (ca) ca.onclick = abandonCurrent;
+}
+boot();
 </script>
 </body></html>
