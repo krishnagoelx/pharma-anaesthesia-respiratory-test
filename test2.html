@@ -36,7 +36,7 @@ button.big{width:100%;padding:15px 16px;font-weight:600}
 .opt.sel{border-color:var(--blue);background:#eef6ff;font-weight:600}
 .opt.ok{border-color:var(--green);background:#eefaf1}
 .opt.bad{border-color:var(--red);background:#fdeeee}
-textarea{width:100%;min-height:104px;border:1px solid var(--line);border-radius:14px;padding:12px;font:inherit;line-height:1.45;resize:vertical;background:#fff}
+textarea{width:100%;min-height:104px;border:1px solid var(--line);border-radius:14px;padding:12px;font:inherit;line-height:1.45;resize:none;overflow-y:hidden;background:#fff}
 .qfig{display:block;max-width:100%;height:auto;margin:8px 0 4px;border:1px solid var(--line);border-radius:12px;background:#fff;cursor:zoom-in}
 .muted{color:var(--muted);font-size:13px;line-height:1.5}
 .err{color:var(--red);font-size:13px}
@@ -1368,8 +1368,17 @@ function audioSrc2(code, node){
   };
 }
 audioSrc = audioSrc2;
-function growTa(t){ if (!t || t.tagName !== 'TEXTAREA') return; t.style.height = 'auto'; t.style.height = Math.max(104, t.scrollHeight + 6) + 'px'; }
+function growTa(t){
+  if (!t || t.tagName !== 'TEXTAREA') return;
+  t.style.height = 'auto';
+  var h = Math.max(104, t.scrollHeight + 6);
+  t.style.height = h + 'px';
+  t.style.overflowY = 'hidden';
+}
+function growAllTa(){ requestAnimationFrame(function(){ document.querySelectorAll('textarea').forEach(growTa); }); }
 document.addEventListener('input', function(e){ growTa(e.target); }, true);
+document.addEventListener('change', function(e){ growTa(e.target); }, true);
+window.addEventListener('resize', growAllTa);
 new MutationObserver(function(){ document.querySelectorAll('textarea').forEach(growTa); })
   .observe(document.body, {childList:true, subtree:true});
 
