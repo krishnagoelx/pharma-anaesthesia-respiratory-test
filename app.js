@@ -287,7 +287,7 @@ function micTest() {
     .catch(function (e) { o.innerHTML = '<span class="bad-t">Blocked or missing (' + esc(e && e.name || e) + '). Allow the microphone in the browser settings for this site.</span>'; });
 }
 function topBar(s) {
-  return '<div class="top"><button class="sec" id="backtop">&larr; Sections</button><span class="timer" id="tm"></span><button class="sec" id="prog">Questions</button></div><div id="navp" class="navp" hidden></div>';
+  return '<div class="top"><button class="sec" id="backtop">&larr; Sections</button><span class="timer" id="tm"></span><button class="sec" id="prog">Questions</button></div><div id="navp" class="navp" hidden></div><div class="qnav"><button id="qprev" aria-label="Previous question">&uarr;</button><button id="qnext" aria-label="Next question">&darr;</button></div>';
 }
 function qList(s) { return s.kind === 'mcq' ? mcqs : s.qs; }
 function qState(s, q) {
@@ -326,6 +326,24 @@ function renderSection(app) {
   $('#back').onclick = function () { view = 'hub'; render(); };
   var bt = $('#backtop'); if (bt) bt.onclick = function () { view = 'hub'; render(); };
   var pb = $('#prog'); if (pb) pb.onclick = function () { var p = $('#navp'); p.hidden = !p.hidden; renderNav(s); };
+  var qp = $('#qprev'), qn = $('#qnext');
+  function cardTops() {
+    return [].slice.call(document.querySelectorAll('#app .card')).map(function (c) { return c.getBoundingClientRect().top + window.pageYOffset; });
+  }
+  function jumpCard(dir) {
+    var tops = cardTops();
+    if (!tops.length) return;
+    var y = window.pageYOffset + 84, best = -1;
+    for (var i = 0; i < tops.length; i++) {
+      if (dir > 0) { if (tops[i] > y + 8) { best = i; break; } }
+      else { if (tops[i] < y - 8) { best = i; } }
+    }
+    if (best < 0) best = dir > 0 ? tops.length - 1 : 0;
+    var el = document.querySelectorAll('#app .card')[best];
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  if (qp) qp.onclick = function () { jumpCard(-1); };
+  if (qn) qn.onclick = function () { jumpCard(1); };
 
   if (s.kind === 'mcq') wireMcq(s, locked); else wireWritten(s, locked);
   updTimer(s); if (!locked) tick = setInterval(function () { updTimer(s); progress(s); }, 1000);
@@ -334,12 +352,18 @@ function renderSection(app) {
 function progress(s) {
   var e = $('#prog'); if (!e) return;
   var l = qList(s), n = 0; l.forEach(function (q) { if (qState(s, q) === 'done') n++; });
-  e.textContent = '\u2630 ' + n + '/' + l.length; renderNav(s);
+  var txt = '\u2630 ' + n + '/' + l.length;
+  if (e.textContent !== txt) {
+    e.textContent = txt;
+    e.classList.add('bump');
+    setTimeout(function () { e.classList.remove('bump'); }, 320);
+  }
+  renderNav(s);
 }
 function mcqHtml(s, locked) {
   var h = '';
   mcqs.forEach(function (q, i) {
-    h += '<div class="card" id="c-' + q.id + '"><div class="muted">Q' + (i + 1) + ' of ' + mcqs.length + '</div><p><b>' + esc(q.q) + '</b></p>';
+    h += '<div class="card" id="c-' + q.id + '"><p><b>' + esc(q.q) + '</b></p>';
     if (q.img) h += '<img class="qimg" src="' + q.img + '" alt="Diagram for the question">';
     q.o.forEach(function (o, j) {
       var sel = st.mcq[q.id] === j, cls = 'opt' + (sel ? ' sel' : '');
@@ -364,7 +388,7 @@ function wireMcq(s, locked) {
 function writtenHtml(s, locked) {
   var h = '<div class="warn">Speak your answer in full, like in an exam: name the drugs, mechanisms, uses, adverse effects and contraindications. Max ' + (MAX_REC / 60) + ' minutes per recording; you can record again, the last recording counts.</div>';
   s.qs.forEach(function (q, i) {
-    h += '<div class="card" id="c-' + q.id + '"><div class="muted">Q' + (i + 1) + ' of ' + s.qs.length + '</div><p><b>' + esc(q.q) + '</b></p>';
+    h += '<div class="card" id="c-' + q.id + '"><p><b>' + esc(q.q) + '</b></p>';
     (q.imgs || []).forEach(function (src) { h += '<img class="qimg" src="' + src + '" alt="Diagram for the question">'; });
     if (q.tip) h += '<div class="muted">' + esc(q.tip) + '</div>';
     if (locked) {
@@ -436,3 +460,14 @@ window.addEventListener('beforeunload', function (e) { if (rec) { e.preventDefau
 render();
 window.__pt = { mcqs: mcqs, SECTIONS: SECTIONS };
 })();
+
+document.addEventListener('click', function (e) {
+  var t = e.target;
+  if (t && t.tagName === 'IMG' && (t.className === 'qimg' || (t.alt || '').indexOf('Figure') === 0)) {
+    var o = document.createElement('div');
+    o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:99999;overflow:auto;-webkit-overflow-scrolling:touch';
+    o.innerHTML = '<div style="color:#fff;font:600 15px -apple-system,system-ui;padding:12px">Tap to close. Pinch or scroll to look closer.</div><img src="' + t.src + '" style="width:900px;max-width:none;display:block;background:#fff">';
+    o.onclick = function () { o.remove(); };
+    document.body.appendChild(o);
+  }
+});

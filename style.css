@@ -23,3 +23,20 @@ textarea{min-height:90px}
 .keys li{margin:2px 0}
 audio{width:100%;margin-top:6px}
 .warn{background:#fff8e6;border:1px solid #f0d58a;border-radius:10px;padding:10px;font-size:14px}
+
+/* top bar must not swallow taps on content scrolled under it */
+.top{pointer-events:none}
+.top button{pointer-events:auto}
+html{scroll-padding-top:88px}
+.card{scroll-margin-top:88px}
+/* fixed question stepper */
+.qnav{position:fixed;right:12px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:6}
+.qnav button{width:46px;height:46px;border-radius:23px;border:1px solid #d0d7de;background:#fffffff2;box-shadow:0 2px 10px #0000002e;font-size:19px;line-height:1;color:#0a84ff}
+.qnav button:active{transform:scale(.94)}
+/* chosen answer is unmistakable */
+.opt.sel{background:#e7f1ff;border-color:#007aff;box-shadow:0 0 0 2px #007aff33}
+.opt.sel span{font-weight:600}
+.opt.sel span::after{content:"  \2713";color:#007aff;font-weight:700}
+#app{padding-bottom:96px}
+.bump{animation:bump .3s ease}
+@keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.2);color:#007aff}100%{transform:scale(1)}}
