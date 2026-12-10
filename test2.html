@@ -346,7 +346,7 @@ function renderSection(app){
   var done = countIn(sec);
   var h = '<div class="top"><div class="bar"><button class="ghost" id="back">\u2190 Sections</button>'
         + '<span class="timer" id="tm">'+esc(S.left)+'</span>'
-        + '<button class="ghost" id="cnt">\u2630 All questions</button></div></div>'
+        + '<button class="ghost" id="cnt">\u2630 All questions ' + done + '/' + qs.length + '</button></div></div>'
         + '<h1>'+esc(secTitle(sec))+'</h1>';
   qs.forEach(function(q,i){ h += card(q,i); });
   h += '<div class="card"><button class="ghost big" id="back2">\u2190 Back to sections</button></div>'
@@ -1295,6 +1295,113 @@ new MutationObserver(function(){ document.querySelectorAll('textarea').forEach(g
     p.innerHTML = '<button class="primary big" id="pdfbtn">Save as PDF</button>';
     host.insertBefore(p, host.firstChild);
     document.getElementById("pdfbtn").onclick = function(){ window.print(); };
+  };
+})();
+
+/* ---------- results open with a stated wait, and cards land as they are built ---------- */
+function resultsLoading(a){
+  var app = el('app');
+  S.screen = 'results';
+  S.token = a.access_token; S.attempt = a.attempt_id; S.mode = 'results'; S.note = null;
+  app.innerHTML = '<h1>Results</h1><p class="sub">' + esc((S.test && S.test.title) || '') + ' \u00b7 ' + esc(DB.name) + '</p>'
+    + '<div class="card"><h2>Reading your results</h2><p class="sub" id="rprog">Asking the server for this attempt. A full attempt takes a few seconds.</p></div>';
+  return rpc(RPC.results, { p_token: S.token }).then(function(d){
+    if (!d) throw new Error('the attempt could not be read');
+    S.sections = d.sections || [];
+    S.byCode = {};
+    (S.sections || []).forEach(function(sec){ (sec.questions || []).forEach(function(q){ S.byCode[q.code] = q; }); });
+    S.answers = {};
+    allQuestions().forEach(function(q){
+      S.answers[q.code] = {
+        label: q.selected || null,
+        text: (q.typed_text && String(q.typed_text).trim()) ? q.typed_text : (q.transcript || ''),
+        recording_id: (q.recording && (q.recording.path || q.recording.id)) || null,
+        transcript: q.transcript || null
+      };
+    });
+    if (d.attempt && d.attempt.deadline_at) S.deadline = new Date(d.attempt.deadline_at).getTime();
+    renderResultsProgressively(app);
+  }).catch(function(e){
+    app.innerHTML = '<h1>Results</h1><div class="card"><p class="err">The results could not be read: ' + esc(e.message) + '</p><p><button class="primary" id="rtry">Try again</button></p></div>';
+    var t = el('rtry'); if (t) t.onclick = function(){ resultsLoading(a); };
+  });
+}
+function renderResultsProgressively(app){
+  var att = [], un = [];
+  (S.sections || []).forEach(function(sec){
+    (sec.questions || []).forEach(function(q){ (isAnswered(q) ? att : un).push(q); });
+  });
+  var all = att.length + un.length;
+  var graded = att.filter(function(q){ return q.is_correct === true || q.is_correct === false; }).length;
+  app.innerHTML = '<h1>Results</h1><p class="sub">' + esc((S.test && S.test.title) || '') + ' \u00b7 ' + esc(DB.name) + '</p>'
+    + '<div class="card"><p class="sub" id="rprog">Showing 0 of ' + all + ' questions \u00b7 ' + graded + ' graded so far</p></div>'
+    + '<div id="rgrid"></div>'
+    + '<h2 class="gsec">Attempted <span class="muted">' + att.length + ' of ' + all + '</span></h2><div id="ratt"></div>'
+    + '<h2 class="gsec">Not attempted <span class="muted">' + un.length + '</span></h2><div id="run"></div>'
+    + '<div id="rtail"></div>';
+  el('rgrid').innerHTML = resultsGrid();
+  var queue = att.map(function(q){ return { q: q, host: 'ratt' }; })
+                 .concat(un.map(function(q){ return { q: q, host: 'run' }; }));
+  var i = 0, BATCH = 20, shown = 0;
+  function step(){
+    var chunk = queue.slice(i, i + BATCH);
+    i += BATCH;
+    var byHost = { ratt: '', run: '' };
+    chunk.forEach(function(x){ byHost[x.host] += resultCard(x.q); });
+    ['ratt', 'run'].forEach(function(k){ if (byHost[k]) el(k).insertAdjacentHTML('beforeend', byHost[k]); });
+    shown += chunk.length;
+    var p = el('rprog');
+    if (p) p.textContent = 'Showing ' + shown + ' of ' + all + ' questions \u00b7 ' + graded + ' graded so far';
+    document.querySelectorAll('#ratt audio[data-code], #run audio[data-code]').forEach(function(au){
+      if (!au.getAttribute('data-wired')) { au.setAttribute('data-wired', '1'); audioSrc(au.dataset.code, au); }
+    });
+    document.querySelectorAll('#ratt img.qfig, #run img.qfig').forEach(function(im){
+      if (!im.getAttribute('data-wired')) { im.setAttribute('data-wired', '1'); im.onclick = function(){ zoom(im.getAttribute('src')); }; }
+    });
+    if (i < queue.length) { setTimeout(step, 16); return; }
+    if (p) p.textContent = 'All ' + all + ' questions \u00b7 ' + graded + ' graded';
+    finishResults();
+  }
+  setTimeout(step, 0);
+}
+function finishResults(){
+  var t = el('rtail');
+  if (!t) return;
+  t.innerHTML = '<div class="card"><h2>What next</h2>'
+    + '<p><button class="primary big" id="pdfbtn">Save as PDF</button></p>'
+    + '<p class="sub">Opens the print sheet. Choose Save as PDF there.</p>'
+    + '<p><button class="ghost big" id="again">Start a new attempt</button></p>'
+    + '<p class="sub">A new attempt starts fresh. This result stays as it is.</p>'
+    + '<p><button class="ghost big" id="other">Go to the other test</button></p></div>';
+  document.querySelectorAll('[data-rgo]').forEach(function(b){
+    b.onclick = function(){ var c = el('r-' + b.dataset.rgo); if (c) c.scrollIntoView({ block: 'start' }); };
+  });
+  var pdf = el('pdfbtn'); if (pdf) pdf.onclick = function(){ window.print(); };
+  var ag = el('again');
+  if (ag) ag.onclick = function(){
+    ag.disabled = true; ag.textContent = 'Opening';
+    S.token = null; S.mode = null; S.attempt = null; S.sections = []; S.answers = {}; S.byCode = {}; S.takes = {}; S.rec = null; S.screen = 'start';
+    loadAttempts().then(function(){ render(); }).catch(function(){ render(); });
+  };
+  var ot = el('other');
+  if (ot) ot.onclick = function(){
+    ot.disabled = true; ot.textContent = 'Looking for the other test';
+    otherSlug(function(slug){ if (slug) location.href = 'test2.html?test=' + encodeURIComponent(slug) + '&name=' + encodeURIComponent(DB.name); else { ot.disabled = false; ot.textContent = 'No other test'; } });
+  };
+}
+/* the start screen's View results button opens the loading state, never a blank pause */
+(function(){
+  var orig = renderStart;
+  renderStart = function(app){
+    orig(app);
+    document.querySelectorAll('[data-res]').forEach(function(b){
+      b.onclick = function(){
+        var a = (S.attempts || []).filter(function(x){ return x.attempt_id === b.dataset.res; })[0];
+        if (!a) return;
+        b.disabled = true; b.textContent = 'Opening';
+        resultsLoading(a);
+      };
+    });
   };
 })();
 
