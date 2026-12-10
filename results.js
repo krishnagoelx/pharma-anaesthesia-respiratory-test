@@ -142,17 +142,7 @@ function preload(names) { names.forEach(function (n) { var u = cropUri(n); if (p
 function cropWire() {
   var el = $('#res'); if (!el) return;
   var all = [].slice.call(el.querySelectorAll('.cr'));
-  preload(all.slice(0, 3).map(function (c) { return c.dataset.crop; }));
-  if (!io && window.IntersectionObserver) io = new IntersectionObserver(function (es) {
-    es.forEach(function (e) {
-      if (!e.isIntersecting) return;
-      io.unobserve(e.target);
-      var n = all.indexOf(e.target);
-      cropFill(e.target, e.target.dataset.crop);
-      preload(all.slice(n + 1, n + 4).map(function (c) { return c.dataset.crop; }));
-    });
-  }, { root: el, rootMargin: '300px' });
-  all.forEach(function (c) { if (io) io.observe(c); else cropFill(c, c.dataset.crop); });
+  all.forEach(function (c) { if (!c.querySelector('img')) cropFill(c, c.dataset.crop); });
 }
 function poll() {
   var st = state(); if (!st) return;
