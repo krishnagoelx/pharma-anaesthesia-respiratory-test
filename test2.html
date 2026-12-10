@@ -198,7 +198,8 @@ function renderStart(app){
        + '<p><button class="ghost big" id="newa">New attempt</button></p></div>';
   } else if (info && info.status === 'submitted') {
     h += '<div class="card"><h2>Submitted</h2><p class="sub">You have already submitted this test. Press View results to read it again.</p>'
-       + '<p><button class="primary big" id="go">View results</button></p></div>';
+       + '<p><button class="primary big" id="go">View results</button></p>'
+       + '<p><button class="ghost big" id="newb">Start a new attempt</button></p></div>';
   } else {
     h += '<div class="card"><p><button class="green big" id="go">Start test</button></p><p class="sub">The clock starts when you press this.</p></div>';
   }
@@ -214,6 +215,11 @@ function renderStart(app){
   };
   var naBtn = el('newa');
   if (naBtn) naBtn.onclick = function(){ newAttempt(naBtn); };
+  var nbBtn = el('newb');
+  if (nbBtn) nbBtn.onclick = function(){
+    if (!confirm('Start a new attempt? Your submitted attempt stays as it is, with its results.')) return;
+    startAttempt(nbBtn);
+  };
 }
 function startAttempt(btn){
   var old = btn.textContent; btn.disabled = true; btn.textContent = 'Starting';
@@ -775,7 +781,7 @@ function submitTest(){
   var msg = left ? (left+' question'+(left===1?'':'s')+' not answered yet. Submit anyway?') : 'Submit the test? You cannot change answers afterwards.';
   if (!confirm(msg)) return;
   var b = el('sub'); b.disabled = true; b.textContent = 'Submitting';
-  rpc(RPC.submit, { p_token: S.token }).then(function(){ return loadPaper(); })
+  rpc(RPC.submit, { p_token: S.token }).then(function(){ S.mode = 'results'; return loadPaper(); })
     .then(function(){ S.deadline=null; S.screen='results'; render(); })
     .catch(function(e){ b.disabled=false; b.textContent='Submit test'; el('subst').innerHTML='<span class="err">'+esc(e.message)+'</span>'; });
 }
