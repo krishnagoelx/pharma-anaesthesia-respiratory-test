@@ -13,30 +13,29 @@
 </div>
 <script>
 var DB = { url: 'https://phrvbgsrphliofmjiiel.supabase.co', key: 'sb_publishable_0NygMfSr7TJEUomgjAEYhw_Jm2dEJ5d' };
-function api(path) {
-  return fetch(DB.url + '/rest/v1/' + path, { headers: { apikey: DB.key, Authorization: 'Bearer ' + DB.key } })
-    .then(function (r) { if (!r.ok) throw new Error('db ' + r.status); return r.json(); });
+/* One call, one row per live test: id, slug, title, duration_minutes, allow_overtime and the
+   mcq, spoken, typed and total counts. No table is read directly, so the answer key stays shut. */
+function summary() {
+  return fetch(DB.url + '/rest/v1/rpc/test_summary', {
+    method: 'POST',
+    headers: { apikey: DB.key, Authorization: 'Bearer ' + DB.key, 'Content-Type': 'application/json' },
+    body: '{}'
+  }).then(function (r) { if (!r.ok) throw new Error('db ' + r.status); return r.json(); });
 }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
   return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function words(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
 
-api('tests?select=id,slug,title,duration_minutes,allow_overtime&status=eq.live&order=created_at.asc')
+summary()
   .then(function (tests) {
-    if (!tests.length) throw new Error('no live test');
-    return Promise.all(tests.map(function (t) {
-      return api('questions?select=kind&test_id=eq.' + t.id + '&limit=1000').then(function (rows) { return { t: t, rows: rows }; });
-    }));
-  })
-  .then(function (pairs) {
+    if (!tests || !tests.length) throw new Error('no live test');
+    tests.sort(function (a, b) { return String(a.slug).localeCompare(String(b.slug)); });
     var h = '';
-    pairs.forEach(function (p, i) {
-      var t = p.t, n = { mcq: 0, spoken: 0, typed: 0 };
-      p.rows.forEach(function (q) { if (n[q.kind] != null) n[q.kind]++; });
+    tests.forEach(function (t, i) {
       var bits = [];
-      if (n.mcq) bits.push(words(n.mcq, 'MCQ', 'MCQs'));
-      if (n.spoken) bits.push(words(n.spoken, 'spoken answer', 'spoken answers'));
-      if (n.typed) bits.push(words(n.typed, 'written answer', 'written answers'));
+      if (t.mcq) bits.push(words(t.mcq, 'MCQ', 'MCQs'));
+      if (t.spoken) bits.push(words(t.spoken, 'spoken answer', 'spoken answers'));
+      if (t.typed) bits.push(words(t.typed, 'written answer', 'written answers'));
       h += '<a class="tc ' + (i % 2 ? 'b' : 'a') + '" href="test.html?test=' + encodeURIComponent(t.slug) + '">' +
         '<div class="k">Test ' + (i + 1) + '</div>' +
         '<h2>' + esc(t.title) + '</h2>' +
