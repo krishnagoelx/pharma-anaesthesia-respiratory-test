@@ -20,11 +20,11 @@ function compute(st) {
   var items = [];
   mcqList().forEach(function (q) {
     var ch = st.mcq && st.mcq[q.id], b = bm(q.id);
-    items.push({ id: q.id, kind: 'mcq', q: q, b: b, score: ch === q.ci ? 1 : 0, max: 1, ans: ch });
+    items.push({ id: q.id, kind: 'mcq', q: q, b: b, score: ch === q.ci ? 1 : 0, max: 1, ans: ch, n: items.length + 1 });
   });
   spoken().forEach(function (q) {
     var b = bm(q.id), g = G && G.q && G.q[q.id];
-    items.push({ id: q.id, kind: 'w', q: q, b: b, g: g, score: g ? g.score : null, max: g ? g.max : null });
+    items.push({ id: q.id, kind: 'w', q: q, b: b, g: g, score: g ? g.score : null, max: g ? g.max : null, n: items.length + 1 });
   });
   return items;
 }
@@ -53,7 +53,7 @@ function cls(i) {
   var p = i.score / i.max; return p >= 0.7 ? 'g-ok' : p >= 0.4 ? 'g-mid' : 'g-bad';
 }
 function card(i, st) {
-  var q = i.q, b = i.b, h = '<div class="rc" id="rq-' + i.id + '"><div><span class="bd">' + (i.kind === 'mcq' ? 'MCQ' : 'Spoken') + '</span><span class="bd">' + esc(b.lv) + '</span><span class="bd ' + (b.scope === 'bonus' ? 'b-bonus' : '') + '">' + esc(stLabel(b.st)) + (b.scope === 'bonus' ? ', bonus' : '') + '</span></div><p><b>' + esc(q.q) + '</b></p>' + (q.img ? '<img loading="lazy" decoding="async" src="' + (window.BIMG && BIMG[String(q.img).replace(/^bc\/|\.jpg$/g, '')] || q.img) + '" alt="Figure">' : '');
+  var q = i.q, b = i.b, h = '<div class="rc" id="rq-' + i.id + '"><div><span class="bd">Q' + (i.n || '') + '</span><span class="bd">' + (i.kind === 'mcq' ? 'MCQ' : 'Spoken') + '</span><span class="bd">' + esc(b.lv) + '</span><span class="bd ' + (b.scope === 'bonus' ? 'b-bonus' : '') + '">' + esc(stLabel(b.st)) + (b.scope === 'bonus' ? ', bonus' : '') + '</span></div><p><b>' + esc(q.q) + '</b></p>' + (q.img ? '<img loading="lazy" decoding="async" src="' + (window.BIMG && BIMG[String(q.img).replace(/^bc\/|\.jpg$/g, '')] || q.img) + '" alt="Figure">' : '');
   var fb = '<div class="fb">';
   if (i.kind === 'mcq') {
     q.o.forEach(function (o, j) { var c = j === q.ci ? 'v-ok' : (j === i.ans ? 'v-bad' : ''); h += '<div class="' + c + '">' + 'ABCD'[j] + '. ' + esc(o) + (j === q.ci ? '  (correct)' : '') + (j === i.ans ? '  (your answer)' : '') + '</div>'; });
@@ -68,7 +68,7 @@ function card(i, st) {
     fb += '</div>';
   } else {
     var g = i.g;
-    if (!g) fb += '<b>Your feedback.</b> ' + (secDone(st, q) ? 'Your recording and any typed answer are in. This spoken answer is being graded, and the feedback with your transcription appears here automatically, usually within about 15 minutes of submitting the section.' : 'This part has not been submitted yet, so there is no feedback for it.') + '</div>';
+    if (!g) fb += '<b>Your feedback.</b> ' + (secDone(st, q) ? 'Grading is running. Your recording and typed answer are safely stored. This page updates by itself, and the score, your transcription and a playable recording appear here. Expect it within 15 minutes of submitting this section.' : 'Not submitted yet, so there is nothing to grade here. Finish this section and press Send, and the feedback appears on this page.') + '</div>';
     else {
       var p = g.score / g.max;
       fb += '<b>Your feedback.</b> You scored <span class="' + (p >= 0.7 ? 'v-ok' : p >= 0.4 ? 'v-mid' : 'v-bad') + '">' + g.score + ' / ' + g.max + ' (' + (100 * p).toFixed(0) + '%)</span>. ' + esc(g.verdict || '');
@@ -92,7 +92,7 @@ function card(i, st) {
 function draw() {
   var st = state(), el = $('#res'); if (!el || !st) return;
   var scrollY = el.scrollTop, items = compute(st), s = summary(items);
-  var nav = '<div class="ng">' + items.map(function (i, n) { return '<button class="' + cls(i) + '" data-g="' + i.id + '">' + (i.id) + '</button>'; }).join('') + '</div><div class="muted">Green good, amber partial, red low, grey waiting or bonus.</div>';
+  var nav = '<div class="ng">' + items.map(function (i, n) { return '<button class="' + cls(i) + '" data-g="' + i.id + '">' + (n + 1) + '</button>'; }).join('') + '</div><div class="muted">Numbered in the same order as the paper. Green good, amber partial, red low, grey waiting or bonus.</div>';
   el.innerHTML = '<div class="rt"><button id="rclose">← Back</button><b>Results</b></div><div class="rb">' + sumHtml(s) + '<div class="rc"><h2>Questions</h2>' + nav + '</div>' + items.map(function (i) { return card(i, st); }).join('') + '</div>';
   $('#rclose').onclick = close;
   el.querySelectorAll('[data-g]').forEach(function (b) { b.onclick = function () { var t = $('#rq-' + b.dataset.g); if (t) t.scrollIntoView(); }; });
@@ -116,7 +116,7 @@ function zoom(src, cap) {
     if (dy > 110 && dx < 60 && v.scrollTop <= 2) v.remove();
   }, { passive: true });
 }
-function cropUri(name) { return 'bc/' + name + '.jpg'; }
+function cropUri(name) { return 'bc-' + name + '.jpg'; }
 function cropFill(el, name) {
   var uri = cropUri(name);
   el.innerHTML = '<img src="' + uri + '" loading="lazy" decoding="async" alt="Book page crop">';
