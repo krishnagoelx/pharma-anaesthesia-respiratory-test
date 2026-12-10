@@ -425,7 +425,7 @@ function wire(){
   });
   /* Recorder buttons are replaced on every state change, so their clicks are handled once,
      here, by delegation. Binding them where they are drawn leaves every new button dead. */
-  document.querySelectorAll('img.qfig').forEach(function(im){ im.onclick=function(){ zoom(im.getAttribute('data-full')||im.getAttribute('src')); }; });
+  document.querySelectorAll('img.qfig').forEach(function(im){ im.onclick=function(){ zoom(im.getAttribute('src')); }; });
   document.querySelectorAll('audio[data-code]').forEach(function(au){ audioSrc(au.dataset.code, au); });
 }
 function jumpQ(dir){
@@ -983,7 +983,7 @@ function renderResults(app){
      + '<p class="sub">A new attempt starts fresh. This result stays as it is.</p>'
      + '<p><button class="ghost big" id="other">Go to the other test</button></p></div>';
   app.innerHTML = h;
-  document.querySelectorAll('img.qfig, img.crop').forEach(function(im){ im.onclick=function(){ zoom(im.getAttribute('data-full')||im.getAttribute('src')); }; });
+  document.querySelectorAll('img.qfig, img.crop').forEach(function(im){ im.onclick=function(){ zoom(im.getAttribute('src')); }; });
   document.querySelectorAll('audio[data-code]').forEach(function(au){ audioSrc(au.dataset.code, au); });
   pollResults();
   var ag = el('again');
@@ -1002,8 +1002,6 @@ function renderResults(app){
     });
   };
 }
-var THUMBBASE='https://phrvbgsrphliofmjiiel.supabase.co/storage/v1/object/public/figures/thumbs/';
-var THUMBDIM={"bc-p290_diag.jpg":[380,283],"bc-p207_amide.jpg":[380,200],"bc-p207_class.jpg":[380,119],"bc-p206.jpg":[380,537],"bc-p207.jpg":[380,537],"bc-p290_doc.jpg":[380,235],"bc-p207_pka.jpg":[380,62],"bc-p289_all.jpg":[380,548],"bc-p208_infil.jpg":[380,314],"bc-p288_keto.jpg":[380,181],"bc-p208_topical.jpg":[380,193],"bc-p288_cs.jpg":[380,357],"bc-p209_ivra.jpg":[380,319],"bc-p287_omal.jpg":[380,262],"bc-p210_spinal.jpg":[380,281],"bc-p287_mcs.jpg":[380,276],"bc-p286_inter.jpg":[380,212],"bc-p210_compl.jpg":[380,276],"bc-p286_apnea.jpg":[380,81],"bc-p211_contra.jpg":[380,123],"bc-p285_mx.jpg":[380,391],"bc-p211_epidural.jpg":[380,334],"bc-p285_ipr.jpg":[380,141],"bc-p284_beta.jpg":[380,259],"bc-p212_table.jpg":[380,264],"bc-p284_anti.jpg":[380,259],"bc-p212_metab.jpg":[380,171],"bc-p213_chart.jpg":[380,186],"bc-p283_beta.jpg":[380,513],"bc-p213_triad.jpg":[380,171],"bc-p213_inhal.jpg":[380,119],"bc-p214_mac.jpg":[380,242],"bc-p282_path.jpg":[380,304],"bc-p282_class.jpg":[380,300],"bc-p214_bg.jpg":[380,257],"bc-p281_top.jpg":[380,508],"bc-p215_table.jpg":[380,198],"bc-p280_table.jpg":[380,161],"bc-p216_summary.jpg":[380,214],"bc-p280_a.jpg":[380,147],"bc-p216_thio.jpg":[380,304],"bc-p279_b.jpg":[380,357],"bc-p217_fent.jpg":[380,90],"bc-p217_mida.jpg":[380,147],"bc-p217_prop.jpg":[380,124],"bc-p278_chart.jpg":[380,248],"bc-p217_keta.jpg":[380,186],"bc-p220_dep.jpg":[380,443],"bc-p218_big.jpg":[380,361],"bc-p220_direct.jpg":[380,109],"bc-p218_sys.jpg":[380,166],"bc-p219_nmj.jpg":[380,481],"bc-p209_block.jpg":[380,222],"bc-p278_basics.jpg":[380,282]}
 function resultCard(q){
   var a = S.answers[q.code] || {};
   var h = '<div class="card"><div class="row"><span class="pill">'+esc(posOf(q.code))+'</span>'
@@ -1029,8 +1027,7 @@ function resultCard(q){
   if (cs.length) {
     h += '<div class="strip">'+cs.map(function(c){
       var p = c.path || c;
-      var nm2 = String(p).split('/').pop(); var dd2 = THUMBDIM[nm2] || [0,0];
-      return '<img class="crop" loading="lazy" src="'+esc(THUMBBASE+nm2)+'" data-full="'+esc(DB.pages+p)+'" width="'+dd2[0]+'" height="'+dd2[1]+'" alt="Book page">';
+      return '<img class="crop" loading="lazy" src="'+esc(DB.pages+p)+'" alt="Book page">';
     }).join('')+'</div>';
   }
   return h+'</div>';
@@ -1264,9 +1261,7 @@ function resultCard(q){
     h += '<div class="strip">' + cs.map(function(c){
       var p = (c && c.path) ? c.path : c;
       var pg = (c && c.page) ? ('Book page ' + c.page) : 'Book page';
-      var nm = String(p).split('/').pop();
-      var dd = THUMBDIM[nm] || [0, 0];
-      return '<img class="crop" loading="lazy" decoding="async" src="' + esc(THUMBBASE + nm) + '" data-full="' + esc(DB.pages + p) + '" width="' + dd[0] + '" height="' + dd[1] + '" alt="' + esc(pg) + '">';
+      return '<img class="crop" loading="lazy" decoding="async" src="' + esc(DB.pages + p) + '" alt="' + esc(pg) + '">';
     }).join('') + '</div>';
   }
   return h + '</div>';
@@ -1307,7 +1302,7 @@ function pollResults(){
         tmp.innerHTML = resultCard(q);
         node.replaceWith(tmp.firstChild);
       });
-      document.querySelectorAll('img.qfig, img.crop').forEach(function(im){ if (!im.onclick) im.onclick = function(){ zoom(im.getAttribute('data-full')||im.getAttribute('src')); }; });
+      document.querySelectorAll('img.qfig, img.crop').forEach(function(im){ if (!im.onclick) im.onclick = function(){ zoom(im.getAttribute('src')); }; });
       document.querySelectorAll('audio[data-code]').forEach(function(au){ if (!au.getAttribute('src')) audioSrc(au.dataset.code, au); });
       var gn = el('gradingnote');
       if (gn) { var nh = gradingNote(); if (nh) { var t2 = document.createElement('div'); t2.innerHTML = nh; gn.replaceWith(t2.firstChild); } else { gn.remove(); } }
@@ -1346,7 +1341,7 @@ function renderResults(app){
      + '<p class="sub">A new attempt starts fresh. This result stays as it is.</p>'
      + '<p><button class="ghost big" id="other">Go to the other test</button></p></div>';
   app.innerHTML = h;
-  document.querySelectorAll('img.qfig').forEach(function(im){ im.onclick = function(){ zoom(im.getAttribute('data-full')||im.getAttribute('src')); }; });
+  document.querySelectorAll('img.qfig').forEach(function(im){ im.onclick = function(){ zoom(im.getAttribute('src')); }; });
   document.querySelectorAll('audio[data-code]').forEach(function(au){ audioSrc(au.dataset.code, au); });
   document.querySelectorAll('[data-rgo]').forEach(function(b){
     b.onclick = function(){ var t = el('r-' + b.dataset.rgo); if (t) t.scrollIntoView({ block:'start' }); };
@@ -1498,7 +1493,7 @@ function renderResultsProgressively(app){
       if (!au.getAttribute('data-wired')) { au.setAttribute('data-wired', '1'); audioSrc(au.dataset.code, au); }
     });
     document.querySelectorAll('#ratt img.qfig, #run img.qfig').forEach(function(im){
-      if (!im.getAttribute('data-wired')) { im.setAttribute('data-wired', '1'); im.onclick = function(){ zoom(im.getAttribute('data-full')||im.getAttribute('src')); }; }
+      if (!im.getAttribute('data-wired')) { im.setAttribute('data-wired', '1'); im.onclick = function(){ zoom(im.getAttribute('src')); }; }
     });
     if (i < queue.length) { setTimeout(step, 16); return; }
     if (p) p.textContent = 'All ' + all + ' questions \u00b7 ' + graded + ' graded';
