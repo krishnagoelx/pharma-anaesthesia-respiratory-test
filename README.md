@@ -7,13 +7,13 @@ A static site (GitHub Pages) for timed, book-only tests with spoken answers, gra
 - `a.html`, `b.html`: one entry page per test. Each loads its own data and app files.
 - `style.css`, `b.css`: shared look and the iOS-style look (system fonts, rounded cards, bottom sheet).
 - Test A: `mcq.js`, `shortq.js`, `longq.js`, `bookmap.js`, `expl.js`, `app.js`, `results.js`. Storage key `pt2_state_v1`.
-- Test B: `bmcq.js`, `bshort.js`, `bbookmap.js`, `bexpl.js`, `bimg*.js` (small figure images as base64), `bapp.js`, `bresults.js`. Storage key `ptB_state_v1`, attempt ids start `TB-`.
+- Test B: `bmcq.js` (125 MCQs), `bshort.js` (16 spoken), `bbookmap.js`, `bexpl.js`, `bimg*.js` (small figure images as base64), `bapp.js`, `bresults.js`. Storage key `ptB_state_v1`, attempt ids start `TB-`. Book crops live in `bc/` and are served as static files.
 - Do not change question ids, storage keys or the saved-state format while someone is mid-attempt.
 
 ## Add a test or subject
 1. Copy `b.html` to `<name>.html`, copy `bapp.js`/`bresults.js` and change the storage key, the attempt id prefix, title and page range text.
 2. Write the data files: MCQ rows, spoken question rows, book map (id -> pages, crop names), explanations (id -> full model answer from the book only).
-3. Cut book crops, upload them to the crops Drive folder as `<prefix>_<cropname>.jpg` (the receiver serves them after submit). Figures shown during the test go in `bimg*.js` as base64 (keep each file under about 40 KB).
+3. Cut book crops and put them in `bc/<cropname>.jpg` in this repo. The results page loads them straight from the repo as static files, lazy-loaded, with the next images preloaded and tap or pinch to zoom. Figures shown during the test go in `bimg*.js` as base64 (keep each file under about 40 KB).
 4. Add a card to `index.html`.
 5. Check: render at 390 px wide, run a seeded attempt, run the recorder path, compare file md5s against the live site.
 
