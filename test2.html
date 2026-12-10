@@ -91,10 +91,14 @@ audio{width:100%;margin-top:8px}
    One page. Every test is a slug in the address. Nothing is created
    until she presses Start.
 ------------------------------------------------------------------- */
+function figBase(p){ return String(p||'').split('/').pop(); }
+function qfigSrc(p){ return DB.figs + figBase(p); }
+function qfigFallback(im){ var fb = im.getAttribute('data-fb'); if (fb && im.src !== fb) { im.src = fb; } }
 var DB = {
   url: 'https://phrvbgsrphliofmjiiel.supabase.co',
   key: 'sb_publishable_0NygMfSr7TJEUomgjAEYhw_Jm2dEJ5d',
   figures: 'https://phrvbgsrphliofmjiiel.supabase.co/storage/v1/object/public/figures/',
+  figs:    'https://krishnagoelx.github.io/pharma-anaesthesia-respiratory-test/figs/',
   proxy:   'https://phrvbgsrphliofmjiiel.supabase.co/functions/v1/recording-proxy',
   pages:   'https://krishnagoelx.github.io/pharma-anaesthesia-respiratory-test/',
   slug: new URLSearchParams(location.search).get('test') || '',
@@ -379,7 +383,7 @@ function card(q,i){
   var h = '<div class="card" id="q-'+esc(q.code)+'">'
         + '<div class="row"><span class="pill">'+esc(posOf(q.code))+'</span></div>'
         + '<div class="stem">'+esc(q.stem)+'</div>';
-  if (q.figure_path) h += '<img class="qfig" loading="lazy" decoding="async" src="'+esc(DB.figures+q.figure_path)+'" alt="Figure for this question">';
+  if (q.figure_path) h += '<img class="qfig" loading="lazy" decoding="async" src="'+esc(qfigSrc(q.figure_path))+'" data-fb="'+esc(DB.figures+q.figure_path)+'" onerror="qfigFallback(this)" alt="Figure for this question">';
   if (q.kind==='mcq') {
     optionOrder(q).forEach(function(o,j){
       h += '<button class="opt'+(a.label===o.label?' sel':'')+'" data-code="'+esc(q.code)+'" data-label="'+esc(o.label)+'">'
@@ -1192,7 +1196,7 @@ function resultCard(q){
         + '<div class="row"><span class="pill">' + esc(posOf(q.code)) + '</span>'
         + (answered ? '' : '<span class="pill">not attempted</span>') + '</div>'
         + '<div class="stem">' + esc(q.stem) + '</div>';
-  if (q.figure_path) h += '<img class="qfig" loading="lazy" decoding="async" src="' + esc(DB.figures + q.figure_path) + '" alt="Figure for this question">';
+  if (q.figure_path) h += '<img class="qfig" loading="lazy" decoding="async" src="' + esc(qfigSrc(q.figure_path)) + '" data-fb="' + esc(DB.figures + q.figure_path) + '" onerror="qfigFallback(this)" alt="Figure for this question">';
   if (answered) {
     h += '<h3 class="blk">Your answer</h3>';
     if (mine) h += '<p class="ans">' + esc(mine) + '</p>';
