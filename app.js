@@ -4,6 +4,26 @@ var __DB = null;
 function __idb() { return new Promise(function (res, rej) { if (__DB) return res(__DB); var r = indexedDB.open('pt_audio', 1); r.onupgradeneeded = function () { try { r.result.createObjectStore('rec'); } catch (e) {} }; r.onsuccess = function () { __DB = r.result; res(__DB); }; r.onerror = function () { rej(r.error); }; }); }
 function idbPut(k, v) { return __idb().then(function (d) { return new Promise(function (res, rej) { var t = d.transaction('rec', 'readwrite'); t.objectStore('rec').put(v, k); t.oncomplete = res; t.onerror = function () { rej(t.error); }; }); }).catch(function () {}); }
 function idbGet(k) { return __idb().then(function (d) { return new Promise(function (res, rej) { var t = d.transaction('rec', 'readonly'), q = t.objectStore('rec').get(k); q.onsuccess = function () { res(q.result || null); }; q.onerror = function () { rej(q.error); }; }); }).catch(function () { return null; }); }
+var RECEIVER = 'https://script.google.com/macros/s/AKfycbyQYA1efSxQEuoLW81J7blYCU6RHRnlnGDs9UKIErHOnGSs-YLfQSJbhTV4JzRhyJYe/exec';
+var LS = 'pt2_state_v1';
+var MAX_REC = 240; // seconds per spoken answer
+var P = [2,0,3,1,1,3,0,2,0,1,2,3,3,2,1,0];
+var ORDER_SEED = 'preview';
+function hash32(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function posFor(qid) { var h = hash32(String(ORDER_SEED) + '|' + String(qid)); h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13; return (h >>> 7) % 4; }
+function buildMcqs() {
+  return window.MCQ.map(function (r, i) {
+    var rest = r[5].slice(1), pos = posFor(r[0]);
+    var arr = rest.slice(); arr.splice(pos, 0, r[5][0]);
+    return { id: r[0], topic: r[1], q: r[4], o: arr, ci: pos, x: r[6], img: r[7] || '', pages: r[3] };
+  });
+}
+var mcqs = buildMcqs();
+var short = window.SHORTQ || [], long_ = window.LONGQ || [];
+function written(topic) {
+  return short.filter(function (q) { return q.topic === topic; }).concat(long_.filter(function (q) { return q.topic === topic; }));
+}
+function syncOrder() { var s0 = st || load(); var seed = (s0 && s0.sid) || 'preview'; if (seed !== ORDER_SEED) { ORDER_SEED = seed; mcqs = buildMcqs(); } }
 var SECTIONS = [
   { id: 'S1', title: 'Section 1: MCQs (both chapters)', mins: 60, kind: 'mcq', desc: mcqs.length + ' multiple choice questions, marked automatically.' },
   { id: 'S2', title: 'Section 2: Anaesthesia, spoken answers', mins: 60, kind: 'w', topic: 'A', desc: 'Speak each answer aloud (about 2 to 4 minutes each). Typed backup is optional.' },
@@ -202,7 +222,7 @@ function renderRecBox(s, q) {
 }
 
 // ---------- views ----------
-function render() {
+function render() { syncOrder();
   clearInterval(tick);
   var app = $('#app');
   if (view === 'home') return renderHome(app);
