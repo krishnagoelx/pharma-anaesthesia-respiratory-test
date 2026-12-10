@@ -508,9 +508,10 @@ function recBox(q){
   } else if (t && t.state === 'sending') {
     h += '<div class="rec"><span class="muted">Uploading your recording.</span></div>';
   } else if (a.recording_id && !a.pending) {
-    h += '<div class="rec"><button data-act="start" data-code="' + esc(q.code) + '">Re-record</button>'
-       + '<span class="muted">' + (a.transcript ? 'Recording saved.'
-            : 'Recording saved. Writing it down - <b class="timer" id="tx-' + esc(q.code) + '">' + fmtSec(a.uploaded_at ? (Date.now() - a.uploaded_at) / 1000 : 0) + '</b> so far. You can carry on with other questions.') + '</span></div>'
+    h += '<div class="rec"><button data-act="start" data-code="' + esc(q.code) + '">Record again</button>'
+       + '<span class="' + (a.txFailed && !a.transcript ? 'err' : 'muted') + '">' + (a.transcript ? 'Recording saved. Written down.'
+            : (a.txFailed ? 'The written copy did not arrive. Your recording is saved - record again if you want it written down.'
+            : 'Recording saved. Writing it down - <b class="timer" id="tx-' + esc(q.code) + '">' + fmtSec(a.uploaded_at ? (Date.now() - a.uploaded_at) / 1000 : 0) + '</b> so far. You can carry on with other questions.')) + '</span></div>'
        + '<div id="pa-' + esc(q.code) + '"><audio controls preload="none" data-code="' + esc(q.code) + '"></audio></div>';
   } else if (a.pending) {
     h += '<div class="rec"><button class="primary" data-act="start" data-code="' + esc(q.code) + '">Record again</button>'
@@ -675,17 +676,28 @@ function sendTake(code, attemptNo){
   });
 }
 /* The transcript arrives after the send. It fills the box only if she has not written anything. */
-function startTxTicker(code){
-  if (S.txTick) clearInterval(S.txTick);
+/* One ticker for every answer that is still waiting to be written down, so a second recording
+   cannot stop the first one counting and nothing stalls at 0:00 while she is on another question. */
+function startTxTicker(){
+  if (S.txTick) return;
   S.txTick = setInterval(function(){
-    var a = S.answers[code] || {};
-    var e = el('tx-' + code);
-    if (!a.uploaded_at || a.transcript || !e) return;
-    var s = (Date.now() - a.uploaded_at) / 1000;
-    e.textContent = fmtSec(s) + (s > 120 ? ' - still running, keep working on other questions' : '');
+    var pending = false;
+    Object.keys(S.answers || {}).forEach(function(c){
+      var a = S.answers[c] || {};
+      if (!a.uploaded_at || a.transcript) return;
+      pending = true;
+      var e = el('tx-' + c);
+      if (!e) return;
+      var s = (Date.now() - a.uploaded_at) / 1000;
+      e.textContent = fmtSec(s) + (s > 120 ? ' - still running, keep working on other questions' : '');
+    });
+    if (!pending) { clearInterval(S.txTick); S.txTick = null; }
   }, 1000);
 }
 function txStalled(code){
+  var a0 = S.answers[code] || {};
+  a0.txFailed = true;
+  updateRecBox(code);
   var host = el('tr-' + code);
   if (host && !host.dataset.asked) {
     host.dataset.asked = '1';
@@ -700,6 +712,8 @@ function pollTranscript(code, n){
     if (!found || !found.transcript) { setTimeout(function(){ pollTranscript(code, n + 1); }, (n < 30 ? 2000 : 5000)); return; }
     var a = S.answers[code] || {};
     var box = document.querySelector('textarea[data-code="' + code + '"]');
+    a.transcript = found.transcript;
+    updateRecBox(code);
     if (!a.text || !String(a.text).trim()) {
       a.text = found.transcript; a.fromTranscript = true;
       if (box) box.value = found.transcript;
