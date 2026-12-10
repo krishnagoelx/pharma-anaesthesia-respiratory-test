@@ -31,7 +31,7 @@ function answeredW(st, q) {
   var t = st && st.typed && st.typed[q.id];
   if (t && String(t).trim().length > 0) return true;
   var a = st && st.audio && st.audio[q.id];
-  if (a && (Number(a.secs) > 0 || Number(a.n) > 0)) return true;
+  if (a && Number(a.secs) > 0) return true;
   return false;
 }
 function compute(st) {
