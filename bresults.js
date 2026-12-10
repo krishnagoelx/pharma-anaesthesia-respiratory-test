@@ -118,8 +118,8 @@ function card(i, st) {
   if (i.kind === 'w') {
   h += '<div class="myrec" data-rec="' + i.id + '"><span class="muted">Loading your recording...</span></div>';  }
   if (window.EXPL && window.EXPL[i.id]) h += '<div class="fx"><b>Answer and explanation</b>' + fxobj(window.EXPL[i.id]) + '</div>';
-  h += '<p class="muted"><b>Book:</b> ' + esc(b.src) + '</p>';
-  if (b.note) h += '<p class="muted">' + esc(b.note) + '</p>';
+  h += '<p class="muted"><b>Book:</b> ' + esc(String(b.src || '').replace(/^Book\s+/i, '')) + '</p>';
+  if (b.note) h += '<p class="muted">' + esc(String(b.note).replace(/^\s*(p\d{3}[a-z]?[\s:.\-]+)+/i, '')) + '</p>';
   if (b.crops && b.crops.length) { h += '<div class="cstrip">'; b.crops.forEach(function (c) { h += '<div class="cr" data-crop="' + c + '"><span class="muted">Book page</span></div>'; }); h += '</div><p class="zoomhint">' + (b.crops.length > 1 ? 'Swipe the pages sideways. ' : '') + 'Tap a page to open it full screen, pinch or double tap to zoom.</p>'; }
   else h += '<p class="muted">Not found in the book.</p>';
   return h + '</div>';
@@ -173,7 +173,7 @@ function zoom(src, cap) {
 function cropUri(name) { return 'bc-' + name + '.jpg'; }
 function cropFill(el, name) {
   var uri = cropUri(name);
-  el.innerHTML = '<img src="' + uri + '" loading="lazy" decoding="async" alt="Book page crop">';
+  el.innerHTML = '<img src="' + uri + '" loading="eager" decoding="async" alt="Book page crop">';
   var im = el.querySelector('img');
   im.onclick = function () { zoom(uri, 'Book page'); };
 }
@@ -200,6 +200,6 @@ function updBar() {
   b.innerHTML = (G && G.status === 'graded' ? 'Your results are ready. ' : 'MCQs are marked. Spoken answers show here once submitted and graded. ') + '<button id="resbtn">View results</button>';
   $('#resbtn').onclick = function () { if (!open) openRes(); };
 }
-setInterval(function () { updBar(); if (!timer && allSubmitted(state()) && !(G && G.status === 'graded')) { poll(); timer = setInterval(poll, 20000); } }, 3000);
+setInterval(function () { updBar(); if (!timer && allSubmitted(state()) && !(G && G.status === 'graded')) { poll(); timer = setInterval(poll, 2000); } }, 3000);
 updBar();
 })();

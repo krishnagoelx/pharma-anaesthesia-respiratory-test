@@ -317,7 +317,7 @@ function writtenHtml(s, locked) {
     if (locked) {
       var a = st.audio[q.id]; h += '<div class="muted">' + (a && a.up ? '<span class="ok-t">Recording sent (' + fmt(a.secs) + ').</span>' : 'No recording sent.') + '</div>';
       var t = st.typed[q.id]; if (t) { var m = markTyped(q, t); h += '<p class="muted">Typed answer: ' + esc(t) + '</p><div class="muted">Keyword check on the typed text: ' + m.hit + ' of ' + m.need + ' needed points.</div>'; }
-      h += '<details><summary>Model answer</summary><ul class="keys">' + q.keys.map(function (k) { return '<li>' + esc(k.l) + '</li>'; }).join('') + '</ul></details>';
+      h += '<details><summary>Marking points</summary><ul class="keys">' + q.keys.map(function (k) { return '<li>' + esc(k.l) + '</li>'; }).join('') + '</ul></details>';
     } else {
       h += '<div id="rb-' + q.id + '"></div><details><summary class="muted">Typed backup (optional)</summary><textarea data-t="' + q.id + '" placeholder="Type your answer here if you cannot record">' + esc(st.typed[q.id] || '') + '</textarea></details>';
     }

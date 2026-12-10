@@ -7,13 +7,13 @@ A static site (GitHub Pages) for timed, book-only tests with spoken answers, gra
 - `a.html`, `b.html`: one entry page per test. Each loads its own data and app files.
 - `style.css`, `b.css`: shared look and the iOS-style look (system fonts, rounded cards, bottom sheet).
 - Test A: `mcq.js`, `shortq.js`, `longq.js`, `bookmap.js`, `expl.js`, `app.js`, `results.js`. Storage key `pt2_state_v1`.
-- Test B: `bmcq.js` (125 MCQs), `bshort.js` (29 spoken, 10 marks each with a rubric), `bbookmap.js`, `bexpl.js`, `bimg*.js` (small figure images as base64), `bapp.js`, `bresults.js`. Storage key `ptB_state_v1`, attempt ids start `TB-`. Book crops live in `bc/` and are served as static files.
+- Test B: `bmcq.js` (126 MCQs), `bshort.js` (29 spoken, 10 marks each with a rubric), `bbookmap.js`, `bexpl.js`, `bimg*.js` (small figure images as base64), `bapp.js`, `bresults.js`. Storage key `ptB_state_v1`, attempt ids start `TB-`. Book crops live at the repo root as `bc-<cropname>.jpg` (Test B) and `bc-a-<cropname>.jpg` (Test A) and are served as static files.
 - Do not change question ids, storage keys or the saved-state format while someone is mid-attempt.
 
 ## Add a test or subject
 1. Copy `b.html` to `<name>.html`, copy `bapp.js`/`bresults.js` and change the storage key, the attempt id prefix, title and page range text.
 2. Write the data files: MCQ rows, spoken question rows, book map (id -> pages, crop names), explanations (id -> full model answer from the book only).
-3. Cut book crops and put them in `bc/<cropname>.jpg` in this repo. The results page loads them straight from the repo as static files, lazy-loaded, with the next images preloaded and tap or pinch to zoom. Figures shown during the test go in `bimg*.js` as base64 (keep each file under about 40 KB).
+3. Cut book crops and put them in this repo as `bc-<cropname>.jpg` (Test B) or `bc-a-<cropname>.jpg` (Test A). The results page loads them straight from the repo as static files, lazy-loaded, with the next images preloaded and tap or pinch to zoom. Figures shown during the test go in `bimg*.js` as base64 (keep each file under about 40 KB).
 4. Add a card to `index.html`.
 5. Check: render at 390 px wide, run a seeded attempt, run the recorder path, compare file md5s against the live site.
 
@@ -38,3 +38,9 @@ A static site (GitHub Pages) for timed, book-only tests with spoken answers, gra
 - Anyone with the receiver URL can post to it.
 - Crop boxes were set by eye.
 - Phones may need a hard reload after a deploy (Pages build takes about a minute).
+
+## Question counts and dropped ids
+
+- Test A: 94 questions, 71 MCQ (a1-a38, r1-r33) plus 23 spoken (s1, s3-s12, l1-l12).
+- Test B: 155 questions, 126 MCQ plus 29 spoken. The 126 is intended; the "125" that appeared in an earlier version of this file was wrong.
+- Ids that do not appear were dropped during the rewrite of Test B: m3, m6, m8, m9, m11, m12, m14, m16, m20-m22, m24, m25, m27-m29, m31, m33-m35, m40, m41, m47, m50, m52, m53, m55-m57, m59. Each one was either a duplicate of a kept question or asked something the book (pp.206-220, 278-290) does not state. Nothing that the book explains was removed. Test A has no s2 and Test B has no q3 for the same reason.
