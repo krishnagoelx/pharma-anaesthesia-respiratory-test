@@ -616,17 +616,23 @@ function sendTake(code, attemptNo){
         var put = function(){
           return fetch(DB.url + '/storage/v1/object/recordings/' + u.storage_path, {
             method: 'POST',
-            headers: { apikey: DB.key, Authorization: 'Bearer ' + DB.key, 'Content-Type': t.type, 'x-upsert': 'true' },
+            headers: { apikey: DB.key, Authorization: 'Bearer ' + DB.key, 'Content-Type': t.type },
             body: buf
           });
         };
-        return put().then(function(r){
-          if (r.ok) return r;
-          return new Promise(function(res){ setTimeout(res, 400); }).then(put).then(function(r2){
-            if (r2.ok) return r2;
-            return r2.text().then(function(txt){ throw new Error('upload ' + r2.status + ' ' + txt.slice(0,100)); });
+        /* A plain POST. If the object is already there the server answers 409 or 400
+           KeyAlreadyExists, which is success: the bytes are where we want them. confirm_recording
+           is what actually checks the object and its size. */
+        var okPut = function(r){
+          if (r.ok) return true;
+          if (r.status === 409) return true;
+          return r.text().then(function(txt){
+            if (r.status === 400 && txt.indexOf('KeyAlreadyExists') > -1) return true;
+            if (txt.indexOf('Duplicate') > -1) return true;
+            throw new Error('upload ' + r.status + ' ' + txt.slice(0,100));
           });
-        }).then(function(){
+        };
+        return put().then(okPut).then(function(){
           return rpc(RPC.confirm, { p_token: S.token, p_question_code: code, p_duration_sec: t.secs, p_bytes: buf.byteLength, p_sha256: sha, p_stopped_at: new Date(t.stopAt || Date.now()).toISOString() });
         }).then(function(){ return u.storage_path; });
       });

@@ -230,16 +230,24 @@ function record(code, btn) {
                 body: buf
               });
             }
+            /* A plain POST. 409, or 400 with KeyAlreadyExists, means the bytes are already
+               there, which is success. confirm_recording verifies the object and its size. */
+            function okPut(r) {
+              if (r.ok || r.status === 409) return Promise.resolve(true);
+              return r.text().then(function (t) {
+                if (r.status === 400 && (t.indexOf('KeyAlreadyExists') > -1 || t.indexOf('Duplicate') > -1)) return true;
+                throw new Error('upload ' + r.status + ' ' + t.slice(0, 120));
+              });
+            }
             return postOnce().then(function (r) {
-              if (r.status === 400 || r.status === 403) {
-                console.warn('storage upload ' + r.status + ', retrying once after 300 ms');
-                return new Promise(function (res) { setTimeout(res, 300); }).then(postOnce);
-              }
-              return r;
-            }).then(function (r) {
-              if (!r.ok) {
-                return r.text().then(function (t) { throw new Error('upload ' + r.status + ' ' + t.slice(0, 120)); });
-              }
+              return okPut(r).catch(function (e) {
+                if (r.status === 400 || r.status === 403) {
+                  console.warn('storage upload ' + r.status + ', retrying once after 300 ms');
+                  return new Promise(function (res) { setTimeout(res, 300); }).then(postOnce).then(okPut);
+                }
+                throw e;
+              });
+            }).then(function () {
               return rpc(DB.confirm, { token: S.token, code: code, dur: secs, bytes: buf.byteLength, sha: sha, stop: stopAt })
                 .then(function () { return { path: u.storage_path, sha: sha }; });
             });
