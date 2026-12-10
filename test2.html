@@ -83,7 +83,6 @@ var RPC = {
   start:   'start_or_resume_attempt',   /* falls back to start_attempt until the database change lands */
   find:    'find_attempt',
   paper:   'get_attempt_paper',
-  audio:   'recording_url',
   results: 'get_results',
   mcq:     'save_mcq',
   typed:   'save_typed',
@@ -207,11 +206,7 @@ function renderStart(app){
   el('go').onclick = function(){
     var b = el('go'); b.disabled = true; b.textContent = 'Starting';
     var body = { p_test_slug: DB.slug, p_person_name: DB.name, p_device: { id: deviceId(), ua: navigator.userAgent.slice(0,80) } };
-    var call = rpc(RPC.start, body).catch(function(e){
-      /* the resume function may not exist yet: fall back to the plain start */
-      if (RPC.start === 'start_or_resume_attempt') { RPC.start = 'start_attempt'; return rpc('start_attempt', body); }
-      throw e;
-    });
+    var call = rpc(RPC.start, body);
     call.then(function(r){
       var row = Array.isArray(r) ? r[0] : r;
       if (!row || !row.out_access_token) throw new Error('no token: '+JSON.stringify(r).slice(0,160));
@@ -407,15 +402,15 @@ function loadPaper(){
       };
     });
     if (d.attempt && d.attempt.deadline_at) S.deadline = new Date(d.attempt.deadline_at).getTime();
-    if (d.attempt && d.attempt.status && d.attempt.status !== 'in_progress' && d.attempt.status !== 'open') S.mode = 'results';
+    if (d.attempt && ['submitted','graded','abandoned'].indexOf(d.attempt.status) > -1) S.mode = 'results';
     return d;
   });
 }
 function audioSrc(code, path, node){
-  if (S.urls[code]) { node.src = S.urls[code]; return; }
-  rpc(RPC.audio, { p_token: S.token, p_question_code: code, p_seconds: 3600 })
-    .then(function(u){ S.urls[code] = u || (DB.audio + path); node.src = S.urls[code]; })
-    .catch(function(){ S.urls[code] = DB.audio + path; node.src = S.urls[code]; });
+  /* The single place that decides where a recording plays from.
+     Today it is the plain object URL; when the proxy lands, this line changes and nothing else does. */
+  if (!S.urls[code]) S.urls[code] = DB.audio + path;
+  node.src = S.urls[code];
 }
 function submitTest(){
   var left = allQuestions().length - answeredTotal();
