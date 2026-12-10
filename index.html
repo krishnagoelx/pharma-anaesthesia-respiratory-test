@@ -36,7 +36,7 @@ summary()
       if (t.mcq) bits.push(words(t.mcq, 'MCQ', 'MCQs'));
       if (t.spoken) bits.push(words(t.spoken, 'spoken answer', 'spoken answers'));
       if (t.typed) bits.push(words(t.typed, 'written answer', 'written answers'));
-      h += '<a class="tc ' + (i % 2 ? 'b' : 'a') + '" href="test2.html?test=' + encodeURIComponent(t.slug) + '">' +
+      h += '<a class="tc ' + (i % 2 ? 'b' : 'a') + '" href="test.html?test=' + encodeURIComponent(t.slug) + '">' +
         '<div class="k">Test ' + (i + 1) + '</div>' +
         '<h2>' + esc(t.title) + '</h2>' +
         '<p>' + (bits.length ? bits.join(', then ') + '. ' : '') +
