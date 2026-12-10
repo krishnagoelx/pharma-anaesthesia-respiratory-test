@@ -425,10 +425,11 @@ function recBox(q){
        + '<span class="muted">' + fmtSec(t.secs) + ' recorded. Listen, then send.</span></div>'
        + '<audio controls src="' + esc(t.url) + '"></audio>';
   } else if (t && t.state === 'sending') {
-    h += '<div class="rec"><span class="muted">Sending your recording. You can carry on; it finishes on its own.</span></div>';
+    h += '<div class="rec"><span class="muted">Uploading your recording.</span></div>';
   } else if (a.recording_id && !a.pending) {
     h += '<div class="rec"><button data-act="start" data-code="' + esc(q.code) + '">Re-record</button>'
-       + '<span class="muted">Recording saved.</span></div>'
+       + '<span class="muted">' + (a.transcript ? 'Recording saved.'
+            : 'Recording saved. Writing it down - <b class="timer" id="tx-' + esc(q.code) + '">' + fmtSec(a.uploaded_at ? (Date.now() - a.uploaded_at) / 1000 : 0) + '</b> so far. You can carry on with other questions.') + '</span></div>'
        + '<div id="pa-' + esc(q.code) + '"><audio controls preload="none" data-code="' + esc(q.code) + '"></audio></div>';
   } else if (a.pending) {
     h += '<div class="rec"><button class="primary" data-act="start" data-code="' + esc(q.code) + '">Record again</button>'
@@ -556,9 +557,11 @@ function sendTake(code, attemptNo){
     S.answers[code] = S.answers[code] || {};
     S.answers[code].recording_id = path;
     S.answers[code].pending = false;
+    S.answers[code].uploaded_at = Date.now();
     delete S.takes[code];
     updateRecBox(code);
     refreshCounts();
+    startTxTicker(code);
     pollTranscript(code, 0);
   }).catch(function(e){
     console.warn('send failed, retrying quietly', e);
@@ -569,12 +572,29 @@ function sendTake(code, attemptNo){
   });
 }
 /* The transcript arrives after the send. It fills the box only if she has not written anything. */
+function startTxTicker(code){
+  if (S.txTick) clearInterval(S.txTick);
+  S.txTick = setInterval(function(){
+    var a = S.answers[code] || {};
+    var e = el('tx-' + code);
+    if (!a.uploaded_at || a.transcript || !e) return;
+    var s = (Date.now() - a.uploaded_at) / 1000;
+    e.textContent = fmtSec(s) + (s > 120 ? ' - still running, keep working on other questions' : '');
+  }, 1000);
+}
+function txStalled(code){
+  var host = el('tr-' + code);
+  if (host && !host.dataset.asked) {
+    host.dataset.asked = '1';
+    host.innerHTML = '<p class="muted">The written copy did not arrive. Your recording is saved - you can record again.</p>'
+      + '<button data-act="start" data-code="' + esc(code) + '">Record again</button>';
+  }
+}
 function pollTranscript(code, n){
-  if (n > 10) return;
   rpc(RPC.paper, { p_token: S.token }).then(function(d){
     var found = null;
     (d && d.sections || []).forEach(function(sec){ (sec.questions||[]).forEach(function(q){ if (q.code === code) found = q; }); });
-    if (!found || !found.transcript) { setTimeout(function(){ pollTranscript(code, n + 1); }, 4000); return; }
+    if (!found || !found.transcript) { setTimeout(function(){ pollTranscript(code, n + 1); }, (n < 30 ? 2000 : 5000)); return; }
     var a = S.answers[code] || {};
     var box = document.querySelector('textarea[data-code="' + code + '"]');
     if (!a.text || !String(a.text).trim()) {
@@ -601,7 +621,7 @@ function pollTranscript(code, n){
         };
       }
     }
-  }).catch(function(){ setTimeout(function(){ pollTranscript(code, n + 1); }, 4000); });
+  }).catch(function(){ if (n > 40) { txStalled(code); return; } setTimeout(function(){ pollTranscript(code, n + 1); }, 3000); });
 }
 
 /* ---------- paper ---------- */
