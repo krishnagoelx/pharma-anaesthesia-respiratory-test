@@ -74,7 +74,7 @@ var DB = {
   url: 'https://phrvbgsrphliofmjiiel.supabase.co',
   key: 'sb_publishable_0NygMfSr7TJEUomgjAEYhw_Jm2dEJ5d',
   figures: 'https://phrvbgsrphliofmjiiel.supabase.co/storage/v1/object/public/figures/',
-  audio:   'https://phrvbgsrphliofmjiiel.supabase.co/storage/v1/object/public/recordings/',
+  proxy:   'https://phrvbgsrphliofmjiiel.supabase.co/functions/v1/recording-proxy',
   pages:   'https://krishnagoelx.github.io/pharma-anaesthesia-respiratory-test/',
   slug: new URLSearchParams(location.search).get('test') || '',
   name: new URLSearchParams(location.search).get('name') || localStorage.getItem('pt_name_v1') || 'Pragya'
@@ -311,6 +311,7 @@ function card(q,i){
   } else {
     h += '<textarea data-code="'+esc(q.code)+'" placeholder="Type your answer">'+esc(a.text||'')+'</textarea>'
        + '<div class="rec"><button data-rec="'+esc(q.code)+'">Record</button><span class="muted" id="st-'+esc(q.code)+'">'+(a.recording_id?'recording saved':'')+'</span></div>'
+       + (a.recording_id ? '<div id="pa-'+esc(q.code)+'"><audio controls preload="none" data-code="'+esc(q.code)+'"></audio></div>' : '')
        + '<div id="rb-'+esc(q.code)+'"></div>';
   }
   return h+'</div>';
@@ -341,6 +342,7 @@ function wire(){
     b.onclick = function(){ el('st-'+b.dataset.rec).textContent = 'the recorder arrives in the next build step'; };
   });
   document.querySelectorAll('img.qfig').forEach(function(im){ im.onclick=function(){ zoom(im.dataset.fig); }; });
+  document.querySelectorAll('audio[data-code]').forEach(function(au){ audioSrc(au.dataset.code, au); });
 }
 function refreshCounts(){
   var sec = S.sections[S.section] || { questions: [] };
@@ -406,11 +408,17 @@ function loadPaper(){
     return d;
   });
 }
-function audioSrc(code, path, node){
-  /* The single place that decides where a recording plays from.
-     Today it is the plain object URL; when the proxy lands, this line changes and nothing else does. */
-  if (!S.urls[code]) S.urls[code] = DB.audio + path;
+function audioUrl(code){
+  /* The single place audio comes from. No key, no storage path, no signed URL. */
+  return DB.proxy + '?token=' + encodeURIComponent(S.token) + '&code=' + encodeURIComponent(code);
+}
+function audioSrc(code, node){
+  if (!S.urls[code]) S.urls[code] = audioUrl(code);
   node.src = S.urls[code];
+  node.onerror = function(){
+    var box = node.parentNode;
+    if (box) { box.innerHTML = '<p class="muted">No recording saved for this question yet.</p>'; }
+  };
 }
 function submitTest(){
   var left = allQuestions().length - answeredTotal();
@@ -433,7 +441,7 @@ function renderResults(app){
   });
   app.innerHTML = h;
   document.querySelectorAll('img.qfig, img.crop').forEach(function(im){ im.onclick=function(){ zoom(im.getAttribute('src')); }; });
-  document.querySelectorAll('audio[data-path]').forEach(function(au){ audioSrc(au.dataset.code, au.dataset.path, au); });
+  document.querySelectorAll('audio[data-code]').forEach(function(au){ audioSrc(au.dataset.code, au); });
 }
 function resultCard(q){
   var a = S.answers[q.code] || {};
@@ -441,7 +449,7 @@ function resultCard(q){
         + (q.level ? '<span class="pill">'+esc(levelWord(q.level))+'</span>' : '')
         + (isAnswered(q) ? '' : '<span class="pill">not attempted</span>')+'</div>'
         + '<div class="stem">'+esc(q.stem)+'</div>';
-  if (q.recording && q.recording.path) h += '<audio controls preload="none" data-code="'+esc(q.code)+'" data-path="'+esc(q.recording.path)+'"></audio>';
+  if (q.recording && q.recording.path) h += '<div><audio controls preload="none" data-code="'+esc(q.code)+'"></audio></div>';
   if (q.transcript) h += '<div class="fx"><b>What you said</b><p>'+esc(q.transcript)+'</p></div>';
   if (q.kind==='mcq') {
     (q.options||[]).forEach(function(o){
