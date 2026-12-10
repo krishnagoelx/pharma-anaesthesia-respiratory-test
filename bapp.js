@@ -1,4 +1,8 @@
 (function () {
+var __DB = null;
+function __idb() { return new Promise(function (res, rej) { if (__DB) return res(__DB); var r = indexedDB.open('pt_audio', 1); r.onupgradeneeded = function () { try { r.result.createObjectStore('rec'); } catch (e) {} }; r.onsuccess = function () { __DB = r.result; res(__DB); }; r.onerror = function () { rej(r.error); }; }); }
+function idbPut(k, v) { return __idb().then(function (d) { return new Promise(function (res, rej) { var t = d.transaction('rec', 'readwrite'); t.objectStore('rec').put(v, k); t.oncomplete = res; t.onerror = function () { rej(t.error); }; }); }).catch(function () {}); }
+function idbGet(k) { return __idb().then(function (d) { return new Promise(function (res, rej) { var t = d.transaction('rec', 'readonly'), q = t.objectStore('rec').get(k); q.onsuccess = function () { res(q.result || null); }; q.onerror = function () { rej(q.error); }; }); }).catch(function () { return null; }); }
 'use strict';
 var RECEIVER = 'https://script.google.com/macros/s/AKfycbyQYA1efSxQEuoLW81J7blYCU6RHRnlnGDs9UKIErHOnGSs-YLfQSJbhTV4JzRhyJYe/exec';
 var LS = 'ptB_state_v1';
@@ -116,6 +120,7 @@ function startRec(s, q) {
       st.audio[q.id] = a; save();
       var name = a.n === 1 ? q.id : q.id + '_r' + a.n;
       blobs[q.id] = { blob: blob, type: type, ext: ext, name: name };
+      idbPut(st.sid + '|' + q.id, blob);
       rec = null; renderRecBox(s, q);
     };
     rec = { qid: q.id, mr: mr, t0: Date.now(), acc: 0, seg: Date.now(), paused: false };

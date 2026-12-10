@@ -1,4 +1,8 @@
 (function () {
+var __DB = null;
+function __idb() { return new Promise(function (res, rej) { if (__DB) return res(__DB); var r = indexedDB.open('pt_audio', 1); r.onupgradeneeded = function () { try { r.result.createObjectStore('rec'); } catch (e) {} }; r.onsuccess = function () { __DB = r.result; res(__DB); }; r.onerror = function () { rej(r.error); }; }); }
+function idbPut(k, v) { return __idb().then(function (d) { return new Promise(function (res, rej) { var t = d.transaction('rec', 'readwrite'); t.objectStore('rec').put(v, k); t.oncomplete = res; t.onerror = function () { rej(t.error); }; }); }).catch(function () {}); }
+function idbGet(k) { return __idb().then(function (d) { return new Promise(function (res, rej) { var t = d.transaction('rec', 'readonly'), q = t.objectStore('rec').get(k); q.onsuccess = function () { res(q.result || null); }; q.onerror = function () { rej(q.error); }; }); }).catch(function () { return null; }); }
 var RECEIVER = 'https://script.google.com/macros/s/AKfycbyQYA1efSxQEuoLW81J7blYCU6RHRnlnGDs9UKIErHOnGSs-YLfQSJbhTV4JzRhyJYe/exec';
 var LS = 'pt2_state_v1';
 var BM = window.BOOKMAP || {};
@@ -21,6 +25,7 @@ function secDone(st, q) { var k = q.topic === 'A' ? 'S2' : 'S3'; return !!(st.se
 var css = document.createElement('style');
 css.textContent = '#resbar{position:fixed;left:0;right:0;bottom:0;background:#1f6feb;color:#fff;padding:12px 16px;z-index:20;text-align:center;font-size:16px}#resbar button{background:#fff;color:#1f6feb;border:0;border-radius:8px;padding:10px 16px;font-size:16px;font-weight:bold}#res{position:fixed;inset:0;background:#f4f6f8;z-index:30;overflow:auto;padding:0 0 60px}#res .rt{position:sticky;top:0;background:#fff;border-bottom:1px solid #d0d7de;padding:8px 12px;display:flex;gap:8px;align-items:center;z-index:5}#res .rt button{padding:6px 10px;min-height:38px;font-size:14px}#res .rb{max-width:760px;margin:0 auto;padding:10px 12px}#res .rc{background:#fff;border:1px solid #d0d7de;border-radius:10px;padding:12px;margin:12px 0;scroll-margin-top:58px}#res .bd{display:inline-block;font-size:12px;border-radius:10px;padding:2px 8px;margin-right:4px;background:#e8ebef}#res .b-bonus{background:#fff3cd}#res .v-ok{color:#1a7f37;font-weight:bold}#res .v-bad{color:#cf222e;font-weight:bold}#res .v-mid{color:#9a6700;font-weight:bold}#res .cr{min-height:30px}#res img{max-width:100%;border:1px solid #d0d7de;border-radius:6px;margin:6px 0}#res .ng{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px;margin:8px 0}#res .ng button{min-height:40px;padding:0;border-radius:8px;border:2px solid transparent;color:#fff;font-size:14px}#res .g-ok{background:#1a7f37}#res .g-bad{background:#cf222e}#res .g-mid{background:#9a6700}#res .g-wait{background:#8c959f}#res .g-bon{background:#6e7781}#res .fx{background:#eef6ff;border-radius:10px;padding:2px 12px;margin:8px 0;line-height:1.5}#res table{border-collapse:collapse;width:100%}#res td,#res th{border-bottom:1px solid #e1e4e8;padding:6px;text-align:left;font-size:14px}';
 css.textContent += '#res .cstrip{display:flex;gap:10px;overflow-x:auto;-webkit-overflow-scrolling:touch;scroll-snap-type:x mandatory;padding:2px 2px 8px;margin:6px 0}#res .cstrip .cr{flex:0 0 auto;width:168px;scroll-snap-align:start;margin:0}#res .cstrip .cr img{width:168px;height:auto;margin:0;border-radius:10px;border:1px solid #e3e6ea}#res .cstrip::-webkit-scrollbar{height:0}';
+css.textContent += '#res .myrec{margin:8px 0}#res .myrec audio{width:100%}#res .myrec .tr{background:#f6f8fa;border-radius:10px;padding:8px 10px;margin-top:6px;font-size:15px;line-height:1.5}';
 document.head.appendChild(css);
 var G = null, grading = 'pending', open = false, timer = null;
 function mcqList() { return (window.__pt && window.__pt.mcqs) || []; }
@@ -100,12 +105,30 @@ function card(i, st) {
     }
   }
   h += fb;
+  if (i.kind === 'w') {
+  h += '<div class="myrec" data-rec="' + i.id + '"><span class="muted">Loading your recording...</span></div>';  }
   if (window.EXPL && window.EXPL[i.id]) h += '<div class="fx"><b>Answer and explanation</b>' + fxhtml(window.EXPL[i.id]) + '</div>';
   h += '<p class="muted"><b>Book:</b> ' + esc(b.src) + '</p>';
   if (b.note) h += '<p class="muted">' + esc(b.note) + '</p>';
   if (b.crops && b.crops.length) { h += '<div class="cstrip">'; b.crops.forEach(function (c) { h += '<div class="cr" data-crop="' + c + '"><span class="muted">Book page</span></div>'; }); h += '</div><p class="zoomhint">' + (b.crops.length > 1 ? 'Swipe the pages sideways. ' : '') + 'Tap a page to open it full screen, pinch or double tap to zoom.</p>'; }
   else h += '<p class="muted">Not found in the book.</p>';
   return h + '</div>';
+}
+function recWire() {
+  var el = $('#res'); if (!el) return;
+  var st = state(); if (!st) return;
+  [].slice.call(el.querySelectorAll('.myrec')).forEach(function (box) {
+    var qid = box.dataset.rec;
+    idbGet(st.sid + '|' + qid).then(function (blob) {
+      var g = G && G.q && G.q[qid], tr = g && (g.transcript || g.answer);
+      var h = '';
+      if (blob) { h += '<audio controls preload="none" src="' + URL.createObjectURL(blob) + '"></audio>'; }
+      else h += '<p class="muted">No recording saved on this device for this question.</p>';
+      if (tr) h += '<div class="tr"><b>Transcription:</b> ' + esc(tr) + '</div>';
+      else if (blob) h += '<p class="muted">Transcription appears here once this answer is graded.</p>';
+      box.innerHTML = h;
+    });
+  });
 }
 function draw() {
   var st = state(), el = $('#res'); if (!el || !st) return;
@@ -117,7 +140,7 @@ function draw() {
   el.innerHTML = '<div class="rt"><button id="rclose">← Back</button><b>Results</b></div><div class="rb">' + sumHtml(s) + head + att.map(function (i) { return card(i, st); }).join('') + (no.length ? '<div class="rc"><h2>Questions you did not answer</h2><p class="muted">Shown with the answer and the explanation, so you can learn them.</p></div>' + no.map(function (i) { return card(i, st); }).join('') : '') + '</div>';
   $('#rclose').onclick = close;
   el.querySelectorAll('[data-g]').forEach(function (b) { b.onclick = function () { var t = $('#rq-' + b.dataset.g); if (t) t.scrollIntoView(); }; });
-  el.scrollTop = scrollY; cropWire();
+  el.scrollTop = scrollY; cropWire(); recWire();
 }
 function rpost(o) { return fetch(RECEIVER, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(o), redirect: 'follow' }); }
 
