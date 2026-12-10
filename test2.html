@@ -434,6 +434,9 @@ function recBox(q){
   } else if (a.pending) {
     h += '<div class="rec"><button class="primary" data-act="start" data-code="' + esc(q.code) + '">Record again</button>'
        + '<span class="err">The last recording did not send. Please record it again.</span></div>';
+  } else if (a.sendError) {
+    h += '<div class="rec"><button class="primary" data-act="start" data-code="' + esc(q.code) + '">Record again</button>'
+       + '<span class="err">Your recording did not upload. ' + esc(a.sendError) + '</span></div>';
   } else {
     h += '<div class="rec"><button class="primary" data-act="start" data-code="' + esc(q.code) + '">Start recording</button>'
        + '<span class="muted">or type above</span></div>';
@@ -526,6 +529,13 @@ function sha256hex(buf){
   });
 }
 /* Sending never fails in front of her: it retries quietly until it lands. */
+function sendFail(code, why){
+  S.answers[code] = S.answers[code] || {};
+  S.answers[code].sendError = why;
+  S.answers[code].pending = false;
+  delete S.takes[code];
+  updateRecBox(code);
+}
 function sendTake(code, attemptNo){
   var t = S.takes[code];
   if (!t) return;
@@ -557,6 +567,7 @@ function sendTake(code, attemptNo){
     S.answers[code] = S.answers[code] || {};
     S.answers[code].recording_id = path;
     S.answers[code].pending = false;
+    S.answers[code].sendError = null;
     S.answers[code].uploaded_at = Date.now();
     delete S.takes[code];
     updateRecBox(code);
@@ -564,8 +575,8 @@ function sendTake(code, attemptNo){
     startTxTicker(code);
     pollTranscript(code, 0);
   }).catch(function(e){
-    console.warn('send failed, retrying quietly', e);
-    if (attemptNo >= 8) { t.state = 'ready'; updateRecBox(code); return; }
+    var why = String((e && e.message) || e || 'unknown');
+    if (attemptNo >= 3) { sendFail(code, why); return; }
     var wait = [1500, 3000, 6000, 10000, 15000, 20000, 30000, 30000][attemptNo] || 30000;
     t.state = 'sending'; updateRecBox(code);
     setTimeout(function(){ sendTake(code, attemptNo + 1); }, wait);
