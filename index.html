@@ -26,9 +26,22 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function
   return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function words(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
 
+/* A test is listed only when the database says it is listed (listed === true, or absent on
+   older rows), and never when it is a scratch or probe test. Belt and braces: the flag when
+   it exists, the slug and the title when it does not. */
+function isListed(t) {
+  if (!t) return false;
+  if (t.listed === false || t.listed === 0 || t.listed === 'false') return false;
+  if (/^scratch/i.test(String(t.slug || ''))) return false;
+  if (/not a student test/i.test(String(t.title || ''))) return false;
+  if (new RegExp('probe','i').test(String(t.title || ''))) return false;
+  return true;
+}
 summary()
   .then(function (tests) {
     if (!tests || !tests.length) throw new Error('no live test');
+    tests = tests.filter(isListed);
+    if (!tests.length) throw new Error('no live test');
     tests.sort(function (a, b) { return String(a.slug).localeCompare(String(b.slug)); });
     var h = '';
     tests.forEach(function (t, i) {
