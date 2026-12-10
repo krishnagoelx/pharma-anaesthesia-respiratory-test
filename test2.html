@@ -303,6 +303,14 @@ function renderSection(app){
   el('qnext').onclick = function(){ jumpQ(1); };
   wire();
 }
+function optionOrder(q){
+  var arr = (q.options||[]).slice();
+  var seed = hash32(String(S.token||'') + '|' + q.code);
+  var rnd = function(){ seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+  for (var i = arr.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)); var t = arr[i]; arr[i] = arr[j]; arr[j] = t; }
+  return arr;
+}
+function hash32(str){ var h = 2166136261 >>> 0; for (var i=0;i<str.length;i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h >>> 0; }
 function card(q,i){
   var a = S.answers[q.code] || {};
   var h = '<div class="card" id="q-'+esc(q.code)+'">'
@@ -310,15 +318,14 @@ function card(q,i){
         + '<div class="stem">'+esc(q.stem)+'</div>';
   if (q.figure_path) h += '<img class="qfig" loading="lazy" src="'+esc(DB.figures+q.figure_path)+'" alt="Figure for this question">';
   if (q.kind==='mcq') {
-    (q.options||[]).forEach(function(o,j){
+    optionOrder(q).forEach(function(o,j){
       h += '<button class="opt'+(a.label===o.label?' sel':'')+'" data-code="'+esc(q.code)+'" data-label="'+esc(o.label)+'">'
          + String.fromCharCode(65+j)+'. '+esc(o.text)+'</button>';
     });
   } else {
-    h += '<textarea data-code="'+esc(q.code)+'" placeholder="Type your answer">'+esc(a.text||'')+'</textarea>'
-       + '<div class="rec"><button data-rec="'+esc(q.code)+'">Record</button><span class="muted" id="st-'+esc(q.code)+'">'+(a.recording_id?'recording saved':'')+'</span></div>'
-       + (a.recording_id ? '<div id="pa-'+esc(q.code)+'"><audio controls preload="none" data-code="'+esc(q.code)+'"></audio></div>' : '')
-       + '<div id="rb-'+esc(q.code)+'"></div>';
+    h += '<textarea data-code="'+esc(q.code)+'" placeholder="Type your answer, or record it below">'+esc(a.text||'')+'</textarea>'
+       + recBox(q)
+       + '<div id="tr-'+esc(q.code)+'"></div>';
   }
   return h+'</div>';
 }
@@ -344,8 +351,8 @@ function wire(){
       timer=setTimeout(function(){ rpc(RPC.typed,{p_token:S.token,p_question_code:code,p_text:t.value}).catch(function(e){console.error(e);}); },900);
     };
   });
-  document.querySelectorAll('[data-rec]').forEach(function(b){
-    b.onclick = function(){ el('st-'+b.dataset.rec).textContent = 'the recorder arrives in the next build step'; };
+  document.querySelectorAll('[data-act]').forEach(function(b){
+    b.onclick = function(){ recAction(b.dataset.act, b.dataset.code); };
   });
   document.querySelectorAll('img.qfig').forEach(function(im){ im.onclick=function(){ zoom(im.getAttribute('src')); }; });
   document.querySelectorAll('audio[data-code]').forEach(function(au){ audioSrc(au.dataset.code, au); });
@@ -397,6 +404,188 @@ function zoom(src){
   document.body.appendChild(o);
 }
 
+
+/* ---------- recorder (Part 6) ---------- */
+var MAX_REC = 300;
+function fmtSec(x){ x = Math.max(0, Math.floor(x)); return Math.floor(x/60) + ':' + ('0' + (x%60)).slice(-2); }
+function recElapsed(){ var r = S.rec; return r ? r.acc + (r.paused ? 0 : (Date.now() - r.seg)/1000) : 0; }
+function recBox(q){
+  var a = S.answers[q.code] || {}, t = S.takes[q.code] || null;
+  var live = S.rec && S.rec.code === q.code;
+  var h = '<div class="recbox" id="rb-' + esc(q.code) + '">';
+  if (live) {
+    h += '<div class="rec">' + (S.rec.paused ? '<b>Paused</b>' : '<span class="dot"></span><b>Recording</b>')
+       + ' <b class="timer" id="rt-' + esc(q.code) + '">' + fmtSec(recElapsed()) + '</b> '
+       + (S.rec.paused
+            ? '<button data-act="resume" data-code="' + esc(q.code) + '">Resume</button>'
+            : '<button data-act="pause" data-code="' + esc(q.code) + '">Pause</button>')
+       + ' <button class="green" data-act="finish" data-code="' + esc(q.code) + '">Finish recording</button></div>';
+  } else if (t && t.state === 'ready') {
+    h += '<div class="rec"><button class="green" data-act="send" data-code="' + esc(q.code) + '">Send this answer</button>'
+       + '<button data-act="start" data-code="' + esc(q.code) + '">Re-record</button>'
+       + '<span class="muted">' + fmtSec(t.secs) + ' recorded. Listen, then send.</span></div>'
+       + '<audio controls src="' + esc(t.url) + '"></audio>';
+  } else if (t && t.state === 'sending') {
+    h += '<div class="rec"><span class="muted">Sending your recording. You can carry on; it finishes on its own.</span></div>';
+  } else if (a.recording_id && !a.pending) {
+    h += '<div class="rec"><button data-act="start" data-code="' + esc(q.code) + '">Re-record</button>'
+       + '<span class="muted">Recording saved.</span></div>'
+       + '<div id="pa-' + esc(q.code) + '"><audio controls preload="none" data-code="' + esc(q.code) + '"></audio></div>';
+  } else if (a.pending) {
+    h += '<div class="rec"><button class="primary" data-act="start" data-code="' + esc(q.code) + '">Record again</button>'
+       + '<span class="err">The last recording did not send. Please record it again.</span></div>';
+  } else {
+    h += '<div class="rec"><button class="primary" data-act="start" data-code="' + esc(q.code) + '">Start recording</button>'
+       + '<span class="muted">or type above</span></div>';
+  }
+  return h + '</div>';
+}
+function updateRecBox(code){
+  var box = el('rb-' + code); if (!box) return;
+  var q = S.byCode[code]; if (!q) return;
+  var tmp = document.createElement('div'); tmp.innerHTML = recBox(q);
+  box.replaceWith(tmp.firstChild);
+  var au = document.querySelector('#pa-' + code + ' audio');
+  if (au) audioSrc(code, au);
+}
+function recAction(act, code){
+  if (act === 'start') startRec(code);
+  else if (act === 'pause') { if (S.rec) { S.rec.mr.pause(); S.rec.acc += (Date.now() - S.rec.seg)/1000; S.rec.paused = true; updateRecBox(code); } }
+  else if (act === 'resume') { if (S.rec) { S.rec.mr.resume(); S.rec.seg = Date.now(); S.rec.paused = false; updateRecBox(code); } }
+  else if (act === 'finish') finishRec();
+  else if (act === 'send') sendTake(code);
+}
+function startRec(code){
+  if (S.rec) { alert('Finish the recording that is already running first.'); return; }
+  if (!navigator.mediaDevices || !window.MediaRecorder) {
+    var box = el('rb-' + code);
+    if (box) box.innerHTML = '<div class="rec"><span class="err">This browser cannot record. Open the link in Safari on iPhone or Chrome on Android over https. You can still type your answer.</span></div>';
+    return;
+  }
+  navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } }).then(function(stream){
+    var mr;
+    try { mr = new MediaRecorder(stream); } catch (e) { mr = new MediaRecorder(stream, { mimeType: 'audio/webm' }); }
+    var chunks = [];
+    mr.ondataavailable = function(e){ if (e.data && e.data.size) chunks.push(e.data); };
+    mr.onstop = function(){
+      var stopAt = new Date().toISOString();
+      stream.getTracks().forEach(function(t){ t.stop(); });
+      clearInterval(S.rec && S.rec.timer);
+      var secs = Math.max(1, Math.round(recElapsed()));
+      var type = (mr.mimeType || 'audio/webm').split(';')[0];
+      var blob = new Blob(chunks, { type: type });
+      S.rec = null;
+      if (!blob.size) {
+        var b0 = el('rb-' + code);
+        if (b0) b0.innerHTML = '<div class="rec"><span class="err">Nothing was recorded. Check the microphone and try again.</span></div>';
+        return;
+      }
+      S.takes[code] = { blob: blob, type: type, secs: secs, stopAt: stopAt, state: 'ready', url: URL.createObjectURL(blob) };
+      updateRecBox(code);
+    };
+    S.rec = { code: code, mr: mr, acc: 0, seg: Date.now(), paused: false };
+    mr.start(1000);
+    S.rec.timer = setInterval(function(){
+      var e = el('rt-' + code);
+      if (e) e.textContent = fmtSec(recElapsed());
+      if (recElapsed() >= MAX_REC) finishRec();
+    }, 500);
+    updateRecBox(code);
+  }).catch(function(e){
+    var m = (e && e.name === 'NotAllowedError')
+      ? 'Microphone is blocked. Tap Allow when the browser asks, or turn the microphone on for this site in the browser settings, then try again. You can still type your answer.'
+      : (e && e.name === 'NotFoundError') ? 'No microphone found on this device. You can still type your answer.'
+      : 'Could not start the microphone: ' + (e && e.name || e) + '. You can still type your answer.';
+    var box = el('rb-' + code);
+    if (box) box.innerHTML = '<div class="rec"><span class="err">' + esc(m) + '</span></div>';
+  });
+}
+function finishRec(){ if (S.rec && S.rec.mr && S.rec.mr.state !== 'inactive') S.rec.mr.stop(); }
+function sha256hex(buf){
+  return crypto.subtle.digest('SHA-256', buf).then(function(d){
+    return Array.prototype.map.call(new Uint8Array(d), function(b){ return ('0' + b.toString(16)).slice(-2); }).join('');
+  });
+}
+/* Sending never fails in front of her: it retries quietly until it lands. */
+function sendTake(code, attemptNo){
+  var t = S.takes[code];
+  if (!t) return;
+  attemptNo = attemptNo || 0;
+  t.state = 'sending'; updateRecBox(code);
+  t.blob.arrayBuffer().then(function(buf){
+    return sha256hex(buf).then(function(sha){
+      return rpc(RPC.upload, { p_token: S.token, p_question_code: code, p_mime: t.type }).then(function(u){
+        if (!u || !u.storage_path) throw new Error('no upload path');
+        var put = function(){
+          return fetch(DB.url + '/storage/v1/object/recordings/' + u.storage_path, {
+            method: 'POST',
+            headers: { apikey: DB.key, Authorization: 'Bearer ' + DB.key, 'Content-Type': t.type },
+            body: buf
+          });
+        };
+        return put().then(function(r){
+          if (r.ok) return r;
+          return new Promise(function(res){ setTimeout(res, 400); }).then(put).then(function(r2){
+            if (r2.ok) return r2;
+            return r2.text().then(function(txt){ throw new Error('upload ' + r2.status + ' ' + txt.slice(0,100)); });
+          });
+        }).then(function(){
+          return rpc(RPC.confirm, { p_token: S.token, p_question_code: code, p_duration_sec: t.secs, p_bytes: buf.byteLength, p_sha256: sha, p_stopped_at: t.stopAt });
+        }).then(function(){ return u.storage_path; });
+      });
+    });
+  }).then(function(path){
+    S.answers[code] = S.answers[code] || {};
+    S.answers[code].recording_id = path;
+    S.answers[code].pending = false;
+    delete S.takes[code];
+    updateRecBox(code);
+    refreshCounts();
+    pollTranscript(code, 0);
+  }).catch(function(e){
+    console.warn('send failed, retrying quietly', e);
+    if (attemptNo >= 8) { t.state = 'ready'; updateRecBox(code); return; }
+    var wait = [1500, 3000, 6000, 10000, 15000, 20000, 30000, 30000][attemptNo] || 30000;
+    t.state = 'sending'; updateRecBox(code);
+    setTimeout(function(){ sendTake(code, attemptNo + 1); }, wait);
+  });
+}
+/* The transcript arrives after the send. It fills the box only if she has not written anything. */
+function pollTranscript(code, n){
+  if (n > 10) return;
+  rpc(RPC.paper, { p_token: S.token }).then(function(d){
+    var found = null;
+    (d && d.sections || []).forEach(function(sec){ (sec.questions||[]).forEach(function(q){ if (q.code === code) found = q; }); });
+    if (!found || !found.transcript) { setTimeout(function(){ pollTranscript(code, n + 1); }, 4000); return; }
+    var a = S.answers[code] || {};
+    var box = document.querySelector('textarea[data-code="' + code + '"]');
+    if (!a.text || !String(a.text).trim()) {
+      a.text = found.transcript; a.fromTranscript = true;
+      if (box) box.value = found.transcript;
+      rpc(RPC.typed, { p_token: S.token, p_question_code: code, p_text: found.transcript }).catch(function(){});
+      refreshCounts();
+      var note = el('tr-' + code);
+      if (note) note.innerHTML = '<p class="muted">Written down from your recording. Edit it if anything is wrong.</p>';
+    } else {
+      var host = el('tr-' + code);
+      if (host && !host.dataset.asked) {
+        host.dataset.asked = '1';
+        host.innerHTML = '<p class="muted">Your recording has been written down as well.</p>'
+          + '<button data-replace="' + esc(code) + '">Replace the text you have written with transcription of new voice slot</button>';
+        var rb = host.querySelector('[data-replace]');
+        rb.onclick = function(){
+          var ta = document.querySelector('textarea[data-code="' + code + '"]');
+          if (ta) ta.value = found.transcript;
+          S.answers[code].text = found.transcript; S.answers[code].fromTranscript = true;
+          rpc(RPC.typed, { p_token: S.token, p_question_code: code, p_text: found.transcript }).catch(function(){});
+          host.innerHTML = '<p class="muted">Replaced with the transcription.</p>';
+          refreshCounts();
+        };
+      }
+    }
+  }).catch(function(){ setTimeout(function(){ pollTranscript(code, n + 1); }, 4000); });
+}
+
 /* ---------- paper ---------- */
 function loadPaper(){
   /* While the attempt is open the page never touches a table: the paper comes from
@@ -407,6 +596,8 @@ function loadPaper(){
   return call.then(function(d){
     if (!d) throw new Error('the attempt could not be read');
     S.sections = d.sections || [];
+    S.byCode = {};
+    (S.sections||[]).forEach(function(sec){ (sec.questions||[]).forEach(function(q){ S.byCode[q.code] = q; }); });
     var keep = S.answers; S.answers = {};
     allQuestions().forEach(function(q){
       var prev = keep[q.code] || {};
@@ -418,8 +609,17 @@ function loadPaper(){
         recording_id: (q.recording && (q.recording.path || q.recording.id)) || null,
         recording_path: (q.recording && q.recording.path) || null,
         recording_bytes: q.recording ? q.recording.bytes : null,
+        pending: !!(q.recording && q.recording.bytes == null),
         transcript: q.transcript || null
       };
+    });
+    allQuestions().forEach(function(q){
+      var a = S.answers[q.code];
+      if (!a || !q.transcript) return;
+      if (!a.text || !String(a.text).trim()) {
+        a.text = q.transcript; a.fromTranscript = true;
+        rpc(RPC.typed, { p_token:S.token, p_question_code:q.code, p_text:q.transcript }).catch(function(){});
+      }
     });
     if (d.attempt && d.attempt.deadline_at) S.deadline = new Date(d.attempt.deadline_at).getTime();
     if (d.attempt && ['submitted','graded','abandoned'].indexOf(d.attempt.status) > -1) S.mode = 'results';
@@ -470,7 +670,7 @@ function resultCard(q){
   if (q.recording && q.recording.path) h += '<div><audio controls preload="none" data-code="'+esc(q.code)+'"></audio></div>';
   if (q.transcript) h += '<div class="fx"><b>What you said</b><p>'+esc(q.transcript)+'</p></div>';
   if (q.kind==='mcq') {
-    (q.options||[]).forEach(function(o){
+    optionOrder(q).forEach(function(o){
       var cls='opt';
       if (q.correct_option && o.label===q.correct_option) cls+=' ok';
       else if (a.label===o.label) cls+=' bad';
@@ -485,7 +685,7 @@ function resultCard(q){
   if (cs.length) {
     h += '<div class="strip">'+cs.map(function(c){
       var p = c.path || c;
-      return '<img class="crop" loading="lazy" src="'+esc(DB.pages+p)+'" alt="Book page" onerror="this.style.display=\'none\'">';
+      return '<img class="crop" loading="lazy" src="'+esc(DB.pages+p)+'" alt="Book page">';
     }).join('')+'</div>';
   }
   return h+'</div>';
