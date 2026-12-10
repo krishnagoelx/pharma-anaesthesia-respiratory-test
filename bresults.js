@@ -82,16 +82,6 @@ function card(i, st) {
     }
   }
   h += fb;
-  if (i.kind === 'w' && q.keys && q.keys.length) {
-    var hit = {};
-    if (i.g && i.g.hits) i.g.hits.forEach(function (x) { hit[String(x).toLowerCase()] = 1; });
-    var rows = q.keys.map(function (k) {
-      var got = null;
-      if (i.g) { got = hit[String(k.l).toLowerCase()] ? k.m : 0; }
-      return '<tr><td>' + esc(k.l) + '</td><td>' + k.m + '</td><td>' + (got == null ? '<span class="muted">pending</span>' : (got ? '<span class="v-ok">' + got + '</span>' : '<span class="v-bad">0</span>')) + '</td></tr>';
-    }).join('');
-    h += '<div class="fx"><b>How this answer is marked, out of ' + (q.pts || 10) + '</b><table><tr><th>Key point from the book</th><th>Marks</th><th>You</th></tr>' + rows + '<tr><td>Accuracy: nothing that contradicts the book</td><td>' + (q.acc || 2) + '</td><td>' + (i.g ? '<span class="muted">in score</span>' : '<span class="muted">pending</span>') + '</td></tr><tr><td>Coverage: every part of the question answered</td><td>' + (q.cov || 2) + '</td><td>' + (i.g ? '<span class="muted">in score</span>' : '<span class="muted">pending</span>') + '</td></tr></table></div>';
-  }
   if (window.EXPL && window.EXPL[i.id]) h += '<div class="fx"><b>' + (i.kind === 'mcq' ? 'The topic and the reasoning' : 'Model answer and reasoning') + '</b><p>' + esc(window.EXPL[i.id]) + '</p></div>';
   h += '<p class="muted"><b>Book:</b> ' + esc(b.src) + '</p>';
   if (b.note) h += '<p class="muted">' + esc(b.note) + '</p>';
