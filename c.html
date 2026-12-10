@@ -51,7 +51,7 @@ var DB = {
   saveMcq:  { fn: 'save_mcq',                p: { token: 'p_token', code: 'p_question_code', label: 'p_option_label' } },
   saveText: { fn: 'save_typed',              p: { token: 'p_token', code: 'p_question_code', text: 'p_text' } },
   upload:   { fn: 'create_recording_upload', p: { token: 'p_token', code: 'p_question_code', mime: 'p_mime' } },
-  confirm:  { fn: 'confirm_recording',       p: { token: 'p_token', code: 'p_question_code', dur: 'p_duration_sec', bytes: 'p_bytes', sha: 'p_sha256' } },
+  confirm:  { fn: 'confirm_recording',       p: { token: 'p_token', code: 'p_question_code', dur: 'p_duration_sec', bytes: 'p_bytes', sha: 'p_sha256', stop: 'p_stopped_at' } },
   submit:   { fn: 'submit_attempt',          p: { token: 'p_token' } }
 };
 var RECORDING_READY = true;
@@ -212,6 +212,7 @@ function record(code, btn) {
     S.rec = mr;
     mr.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
     mr.onstop = function () {
+      var stopAt = new Date().toISOString();
       stream.getTracks().forEach(function (t) { t.stop(); });
       btn.dataset.on = '0'; btn.classList.remove('on'); btn.textContent = 'Record';
       var secs = Math.max(1, Math.round((Date.now() - started) / 1000));
@@ -239,7 +240,7 @@ function record(code, btn) {
               if (!r.ok) {
                 return r.text().then(function (t) { throw new Error('upload ' + r.status + ' ' + t.slice(0, 120)); });
               }
-              return rpc(DB.confirm, { token: S.token, code: code, dur: secs, bytes: buf.byteLength, sha: sha })
+              return rpc(DB.confirm, { token: S.token, code: code, dur: secs, bytes: buf.byteLength, sha: sha, stop: stopAt })
                 .then(function () { return { path: u.storage_path, sha: sha }; });
             });
           });
