@@ -123,7 +123,7 @@ function secQuestions(i){ return (S.sections[i]||{}).questions || []; }
 function isAnswered(q){
   var a = S.answers[q.code] || {};
   if (q.kind==='mcq') return !!a.label;
-  return !!(a.recording_id || (a.text && String(a.text).trim()));
+  return !!((a.recording_id && !a.pending) || (a.text && String(a.text).trim()));
 }
 function countIn(sec){ var n=0; (sec.questions||[]).forEach(function(q){ if (isAnswered(q)) n++; }); return n; }
 function answeredTotal(){ var n=0; allQuestions().forEach(function(q){ if (isAnswered(q)) n++; }); return n; }
@@ -351,9 +351,8 @@ function wire(){
       timer=setTimeout(function(){ rpc(RPC.typed,{p_token:S.token,p_question_code:code,p_text:t.value}).catch(function(e){console.error(e);}); },900);
     };
   });
-  document.querySelectorAll('[data-act]').forEach(function(b){
-    b.onclick = function(){ recAction(b.dataset.act, b.dataset.code); };
-  });
+  /* Recorder buttons are replaced on every state change, so their clicks are handled once,
+     here, by delegation. Binding them where they are drawn leaves every new button dead. */
   document.querySelectorAll('img.qfig').forEach(function(im){ im.onclick=function(){ zoom(im.getAttribute('src')); }; });
   document.querySelectorAll('audio[data-code]').forEach(function(au){ audioSrc(au.dataset.code, au); });
 }
@@ -414,7 +413,7 @@ function recBox(q){
   var live = S.rec && S.rec.code === q.code;
   var h = '<div class="recbox" id="rb-' + esc(q.code) + '">';
   if (live) {
-    h += '<div class="rec">' + (S.rec.paused ? '<b>Paused</b>' : '<span class="dot"></span><b>Recording</b>')
+    h += '<div class="rec">' + (S.rec.paused ? '<b>' + (S.rec.soft ? 'Paused (the take keeps recording)' : 'Paused') + '</b>' : '<span class="dot"></span><b>Recording</b>')
        + ' <b class="timer" id="rt-' + esc(q.code) + '">' + fmtSec(recElapsed()) + '</b> '
        + (S.rec.paused
             ? '<button data-act="resume" data-code="' + esc(q.code) + '">Resume</button>'
@@ -449,11 +448,30 @@ function updateRecBox(code){
   if (au) audioSrc(code, au);
 }
 function recAction(act, code){
-  if (act === 'start') startRec(code);
-  else if (act === 'pause') { if (S.rec) { S.rec.mr.pause(); S.rec.acc += (Date.now() - S.rec.seg)/1000; S.rec.paused = true; updateRecBox(code); } }
-  else if (act === 'resume') { if (S.rec) { S.rec.mr.resume(); S.rec.seg = Date.now(); S.rec.paused = false; updateRecBox(code); } }
-  else if (act === 'finish') finishRec();
-  else if (act === 'send') sendTake(code);
+  if (act === 'start') { startRec(code); return; }
+  if (act === 'finish') { finishRec(); return; }
+  if (act === 'send') { sendTake(code); return; }
+  if (!S.rec || S.rec.code !== code) return;
+  if (act === 'pause') {
+    S.rec.acc += (Date.now() - S.rec.seg) / 1000;
+    S.rec.paused = true;
+    S.rec.soft = true;
+    try {
+      if (S.rec.mr && typeof S.rec.mr.pause === 'function' && S.rec.mr.state === 'recording') {
+        S.rec.mr.pause(); S.rec.soft = false;
+      }
+    } catch (e) { S.rec.soft = true; }
+    updateRecBox(code);
+  } else if (act === 'resume') {
+    var wasSoft = S.rec.soft;
+    S.rec.seg = Date.now();
+    S.rec.paused = false;
+    S.rec.soft = false;
+    try {
+      if (!wasSoft && S.rec.mr && typeof S.rec.mr.resume === 'function' && S.rec.mr.state === 'paused') S.rec.mr.resume();
+    } catch (e) {}
+    updateRecBox(code);
+  }
 }
 function startRec(code){
   if (S.rec) { alert('Finish the recording that is already running first.'); return; }
@@ -703,6 +721,12 @@ function fmtWhen(iso){
   if (!iso) return '';
   try { return new Date(iso).toLocaleString(); } catch(e){ return iso; }
 }
+document.addEventListener('click', function(e){
+  var t = e.target;
+  if (!t || !t.closest) return;
+  var b = t.closest('[data-act]');
+  if (b) { recAction(b.dataset.act, b.dataset.code); return; }
+}, false);
 window.addEventListener('beforeunload', function(e){ if (S.rec) { e.preventDefault(); e.returnValue=''; } });
 boot();
 </script>
