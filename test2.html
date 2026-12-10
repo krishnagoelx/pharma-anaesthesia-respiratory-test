@@ -1539,6 +1539,7 @@ function renderResultsProgressively(app){
     document.querySelectorAll('#ratt img.qfig, #run img.qfig').forEach(function(im){
       if (!im.getAttribute('data-wired')) { im.setAttribute('data-wired', '1'); im.onclick = function(){ zoom(im.getAttribute('src')); }; }
     });
+    wireStrips();
     if (i < queue.length) { setTimeout(step, 16); return; }
     if (p) p.textContent = 'All ' + all + ' questions \u00b7 ' + graded + ' graded';
     finishResults();
@@ -1546,6 +1547,7 @@ function renderResultsProgressively(app){
   setTimeout(step, 0);
 }
 function finishResults(){
+  wireStrips();
   var t = el('rtail');
   if (!t) return;
   t.innerHTML = '<div class="card"><h2>What next</h2>'
