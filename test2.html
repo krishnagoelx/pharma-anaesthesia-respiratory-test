@@ -239,7 +239,7 @@ function viewResults(btn){
   var old = btn.textContent; btn.disabled = true; btn.textContent = 'Opening results';
   return rpc('results_token', { p_test_slug: DB.slug, p_person_name: DB.name }).then(function(r){
     var row = Array.isArray(r) ? r[0] : r;
-    var tok = row && (row.out_access_token || row.access_token || row.token);
+    var tok = typeof row === 'string' ? row : (row && (row.out_access_token || row.access_token || row.token));
     if (!tok) throw new Error('no token came back for the submitted attempt');
     S.token = tok; S.mode = 'results';
     return loadPaper().then(function(){ S.screen = 'results'; render(); });
@@ -616,7 +616,7 @@ function sendTake(code, attemptNo){
         var put = function(){
           return fetch(DB.url + '/storage/v1/object/recordings/' + u.storage_path, {
             method: 'POST',
-            headers: { apikey: DB.key, Authorization: 'Bearer ' + DB.key, 'Content-Type': t.type },
+            headers: { apikey: DB.key, Authorization: 'Bearer ' + DB.key, 'Content-Type': t.type, 'x-upsert': 'true' },
             body: buf
           });
         };
@@ -627,7 +627,7 @@ function sendTake(code, attemptNo){
             return r2.text().then(function(txt){ throw new Error('upload ' + r2.status + ' ' + txt.slice(0,100)); });
           });
         }).then(function(){
-          return rpc(RPC.confirm, { p_token: S.token, p_question_code: code, p_duration_sec: t.secs, p_bytes: buf.byteLength, p_sha256: sha, p_stopped_at: t.stopAt });
+          return rpc(RPC.confirm, { p_token: S.token, p_question_code: code, p_duration_sec: t.secs, p_bytes: buf.byteLength, p_sha256: sha, p_stopped_at: new Date(t.stopAt || Date.now()).toISOString() });
         }).then(function(){ return u.storage_path; });
       });
     });

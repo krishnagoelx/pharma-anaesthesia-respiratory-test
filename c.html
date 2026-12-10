@@ -46,7 +46,7 @@ var DB = {
   key: 'sb_publishable_0NygMfSr7TJEUomgjAEYhw_Jm2dEJ5d',
   pagesBase: 'https://krishnagoelx.github.io/pharma-anaesthesia-respiratory-test/',
   slug: 'pharma-anaesthesia-respiratory-a',
-  start:    { fn: 'start_attempt',           p: { slug: 'p_test_slug', name: 'p_person_name', device: 'p_device' } },
+  start:    { fn: 'start_or_resume_attempt', p: { slug: 'p_test_slug', name: 'p_person_name', device: 'p_device' } },
   results:  { fn: 'get_results',             p: { token: 'p_token' } },
   saveMcq:  { fn: 'save_mcq',                p: { token: 'p_token', code: 'p_question_code', label: 'p_option_label' } },
   saveText: { fn: 'save_typed',              p: { token: 'p_token', code: 'p_question_code', text: 'p_text' } },
