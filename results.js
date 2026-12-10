@@ -1,4 +1,9 @@
 (function () {
+// TEMPORARY BRIDGE until the database storage path serves audio. Remove with the bridge commit.
+var __DB = null;
+function __idb() { return new Promise(function (res, rej) { if (__DB) return res(__DB); var r = indexedDB.open('pt_audio', 1); r.onupgradeneeded = function () { try { r.result.createObjectStore('rec'); } catch (e) {} }; r.onsuccess = function () { __DB = r.result; res(__DB); }; r.onerror = function () { rej(r.error); }; }); }
+function idbPut(k, v) { return __idb().then(function (d) { return new Promise(function (res, rej) { var t = d.transaction('rec', 'readwrite'); t.objectStore('rec').put(v, k); t.oncomplete = res; t.onerror = function () { rej(t.error); }; }); }).catch(function () {}); }
+function idbGet(k) { return __idb().then(function (d) { return new Promise(function (res, rej) { var t = d.transaction('rec', 'readonly'), q = t.objectStore('rec').get(k); q.onsuccess = function () { res(q.result || null); }; q.onerror = function () { rej(q.error); }; }); }).catch(function () { return null; }); }
 function fxhtml(t) {
   var s = esc(t).replace(/^Model answer\.\s*/i, '').replace(/^Full explanation\.?\s*/i, '');
   s = s.replace(/\*\*(.+?)\*/g, '<b>$1</b>');
@@ -99,7 +104,7 @@ function card(i, st) {
   var recHtml = '';
   if (i.kind === 'w') {
     var ga = (G && G.q && G.q[i.id] && G.q[i.id].audio) || '';
-    recHtml = '<div class="myrec">' + (ga ? '<audio controls preload="metadata" src="' + esc(ga) + '"></audio>' : '<p class="muted">Your recording appears here once the attempt store is live. It is not kept on this phone.</p>') + '</div>';
+    recHtml = '<div class="myrec"><div class="loc" data-rec="' + i.id + '"></div>' + (ga ? '<audio controls preload="metadata" src="' + esc(ga) + '"></audio>' : '<p class="muted">Your recording appears here once the attempt store is live. It is not kept on this phone.</p>') + '</div>';
     var tr = G && G.q && G.q[i.id] && (G.q[i.id].transcript || G.q[i.id].answer);
     recHtml += '<div class="tr">' + (tr ? '<b>What you said:</b> ' + esc(tr) : '<span class="muted">Transcription appears here with the grading.</span>') + '</div>';
   }
@@ -114,6 +119,16 @@ function card(i, st) {
   else h += '<p class="muted">Not found in the book.</p>';
   return h + '</div>';
 }
+function recWire() {
+  // TEMPORARY BRIDGE: plays the copy kept on this phone until the database serves audio.
+  var el = $('#res'); if (!el) return;
+  var st = state(); if (!st) return;
+  [].slice.call(el.querySelectorAll('.loc')).forEach(function (box) {
+    idbGet(st.sid + '|' + box.dataset.rec).then(function (blob) {
+      if (blob) box.innerHTML = '<audio controls preload="metadata" src="' + URL.createObjectURL(blob) + '"></audio>';
+    });
+  });
+}
 function draw() {
   var st = state(), el = $('#res'); if (!el || !st) return;
   var scrollY = el.scrollTop, items = compute(st), s = summary(items);
@@ -124,7 +139,7 @@ function draw() {
   el.innerHTML = '<div class="rt"><button id="rclose">← Back</button><b>Results</b></div><div class="rb">' + sumHtml(s) + head + att.map(function (i) { return card(i, st); }).join('') + (no.length ? '<div class="rc"><h2>Questions you did not answer</h2><p class="muted">Shown with the answer and the explanation, so you can learn them.</p></div>' + no.map(function (i) { return card(i, st); }).join('') : '') + '</div>';
   $('#rclose').onclick = close;
   el.querySelectorAll('[data-g]').forEach(function (b) { b.onclick = function () { var t = $('#rq-' + b.dataset.g); if (t) t.scrollIntoView(); }; });
-  el.scrollTop = scrollY; cropWire();
+  el.scrollTop = scrollY; cropWire(); recWire();
 }
 function rpost(o) { return fetch(RECEIVER, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(o), redirect: 'follow' }); }
 

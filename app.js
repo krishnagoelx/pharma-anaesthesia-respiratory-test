@@ -1,4 +1,9 @@
 (function () {
+// TEMPORARY BRIDGE until the database storage path serves audio. Remove with the bridge commit.
+var __DB = null;
+function __idb() { return new Promise(function (res, rej) { if (__DB) return res(__DB); var r = indexedDB.open('pt_audio', 1); r.onupgradeneeded = function () { try { r.result.createObjectStore('rec'); } catch (e) {} }; r.onsuccess = function () { __DB = r.result; res(__DB); }; r.onerror = function () { rej(r.error); }; }); }
+function idbPut(k, v) { return __idb().then(function (d) { return new Promise(function (res, rej) { var t = d.transaction('rec', 'readwrite'); t.objectStore('rec').put(v, k); t.oncomplete = res; t.onerror = function () { rej(t.error); }; }); }).catch(function () {}); }
+function idbGet(k) { return __idb().then(function (d) { return new Promise(function (res, rej) { var t = d.transaction('rec', 'readonly'), q = t.objectStore('rec').get(k); q.onsuccess = function () { res(q.result || null); }; q.onerror = function () { rej(q.error); }; }); }).catch(function () { return null; }); }
 var SECTIONS = [
   { id: 'S1', title: 'Section 1: MCQs (both chapters)', mins: 60, kind: 'mcq', desc: mcqs.length + ' multiple choice questions, marked automatically.' },
   { id: 'S2', title: 'Section 2: Anaesthesia, spoken answers', mins: 60, kind: 'w', topic: 'A', desc: 'Speak each answer aloud (about 2 to 4 minutes each). Typed backup is optional.' },
@@ -121,6 +126,7 @@ function startRec(s, q) {
       st.audio[q.id] = a; save();
       var name = a.n === 1 ? q.id : q.id + '_r' + a.n;
       blobs[q.id] = { blob: blob, type: type, ext: ext, name: name };
+      idbPut(st.sid + '|' + q.id, blob); // TEMPORARY BRIDGE
       audioCheck(blob).then(function (c) {
         if (!c) return;
         if (c.rms < 60) setStatus(q.id, '<span class="bad-t">That recording is almost silent (level ' + c.rms + '). Check the microphone is not covered, then record again.</span>');
