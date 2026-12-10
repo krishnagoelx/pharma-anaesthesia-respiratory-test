@@ -76,13 +76,13 @@ audio{width:100%;margin-top:8px}
 @media print{
   body{background:#fff}
   .top,.qnav,.sheet,.zoom,#nav{display:none!important}
-  .card{break-inside:avoid;page-break-inside:avoid;border:1px solid #ddd;margin:0 0 10px}
+  .card{break-inside:auto;page-break-inside:auto;border:1px solid #ddd;margin:0 0 10px}
   .gq{border:1px solid #bbb!important;background:#fff!important;color:#000!important}
   .gq.done{background:#d9f0df!important}
   .gq.wrong{background:#fbdcdc!important}
   .qfig,img{max-width:100%}
   .strip{height:auto!important;overflow:visible!important;flex-wrap:wrap!important;gap:8px}
-  .strip img{height:120px!important;width:auto!important;min-width:0!important;max-width:48%!important;break-inside:avoid}
+  .strip img{height:120px!important;width:auto!important;min-width:0!important;max-width:48%!important;break-inside:avoid;display:block}
   #gradingnote{display:none!important}
   #pdfbtn,#again,#other{display:none!important}
   @page{size:A4;margin:14mm}
@@ -1245,21 +1245,25 @@ function resultCard(q){
     }
     else h += '<p class="ans muted">Nothing was written for this one.</p>';
     if (q.recording && q.recording.path) h += '<div><audio controls preload="none" data-code="' + esc(q.code) + '"></audio></div>';
+    var cs = q.crops || [];
+    if (cs.length) {
+      h += '<div class="strip">' + cs.map(function(c){
+        var p = (c && c.path) ? c.path : c;
+        var pg = (c && c.page) ? ('Book page ' + c.page) : 'Book page';
+        return '<img class="crop" loading="lazy" decoding="async" src="' + esc(DB.pages + p) + '" alt="' + esc(pg) + '">';
+      }).join('') + '</div>';
+    }
     h += '<h3 class="blk">Personalized feedback</h3>';
     var fb = feedbackText(q.feedback);
     h += fb ? '<p class="ans">' + esc(fb) + '</p>'
-            : '<p class="ans muted">No feedback was written for this answer.</p>';
+            : (String(q.grade_status || '') === 'pending'
+                ? '<p class="ans muted">Grading is running for this answer. It has not been graded yet.</p>'
+                : (String(q.grade_status || '') === 'failed'
+                    ? '<p class="ans muted">Grading failed for this answer.</p>'
+                    : '<p class="ans muted">No feedback was written for this answer.</p>'));
   }
   h += '<h3 class="blk">Correct answer and explanation</h3>' + correctLine(q)
      + (q.explanation ? '<p class="ans">' + esc(q.explanation) + '</p>' : '');
-  var cs = q.crops || [];
-  if (cs.length) {
-    h += '<div class="strip">' + cs.map(function(c){
-      var p = (c && c.path) ? c.path : c;
-      var pg = (c && c.page) ? ('Book page ' + c.page) : 'Book page';
-      return '<img class="crop" loading="lazy" decoding="async" src="' + esc(DB.pages + p) + '" alt="' + esc(pg) + '">';
-    }).join('') + '</div>';
-  }
   return h + '</div>';
 }
 function resSig(q){
