@@ -9,6 +9,14 @@ var LS = 'ptB_state_v1';
 var BM = window.BOOKMAP || {};
 function $(s, r) { return (r || document).querySelector(s); }
 function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function fxobj(e) {
+  if (e == null) return '';
+  if (typeof e === 'string') return fxhtml(e);
+  var h = '';
+  if (e.answer) h += '<p class="ans"><b>Answer.</b> ' + esc(e.answer) + '</p>';
+  if (e.explanation) h += fxhtml(e.explanation);
+  return h;
+}
 function fxhtml(t) {
   var s = esc(t).replace(/^Model answer\.\s*/i, '').replace(/^Full explanation\.?\s*/i, '');
   s = s.replace(/\*\*(.+?)\*/g, '<b>$1</b>');
