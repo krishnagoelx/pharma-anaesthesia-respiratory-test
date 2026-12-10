@@ -1245,6 +1245,32 @@ function renderResults(app){
   };
 }
 
+
+/* ---------- player duration and a growing answer box ---------- */
+function audioSrc2(code, node){
+  if (!S.urls[code]) S.urls[code] = audioUrl(code);
+  node.src = S.urls[code];
+  node.preload = 'metadata';
+  node.addEventListener('loadedmetadata', function(){
+    /* WebM straight from MediaRecorder carries no duration: seek past the end once and the
+       browser works out the real length, then go back to the start. */
+    if (!isFinite(node.duration) || node.duration === 0) {
+      try { node.currentTime = 1e7; } catch (e) {}
+      var back = function(){ node.removeEventListener('timeupdate', back); try { node.currentTime = 0; } catch (e) {} };
+      node.addEventListener('timeupdate', back);
+    }
+  });
+  node.onerror = function(){
+    var box = node.parentNode;
+    if (box) box.innerHTML = '<p class="muted">No recording saved for this question yet.</p>';
+  };
+}
+audioSrc = audioSrc2;
+function growTa(t){ if (!t || t.tagName !== 'TEXTAREA') return; t.style.height = 'auto'; t.style.height = Math.max(104, t.scrollHeight + 6) + 'px'; }
+document.addEventListener('input', function(e){ growTa(e.target); }, true);
+new MutationObserver(function(){ document.querySelectorAll('textarea').forEach(growTa); })
+  .observe(document.body, {childList:true, subtree:true});
+
 boot();
 </script>
 </body></html>
