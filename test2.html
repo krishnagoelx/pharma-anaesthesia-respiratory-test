@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Pharmacology test</title>
+<style>
+:root{--bg:#f2f4f7;--card:#fff;--line:#e4e7ec;--ink:#0b0f14;--muted:#66707c;--blue:#0a84ff;--green:#15803d;--red:#d92d20;--amber:#b45309}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;background:var(--bg);color:var(--ink);-webkit-text-size-adjust:100%}
+.wrap{max-width:680px;margin:0 auto;padding:12px 14px 96px}
+h1{font-size:20px;line-height:1.25;margin:6px 0 4px}
+h2{font-size:16px;margin:0 0 6px}
+.sub{font-size:13px;color:var(--muted);line-height:1.45}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:10px 0}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.spread{display:flex;justify-content:space-between;align-items:center;gap:10px}
+button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:14px;padding:12px 16px;color:inherit}
+button.primary{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+button.green{background:var(--green);border-color:var(--green);color:#fff;font-weight:600}
+button.ghost{background:#fff}
+button:disabled{opacity:.45}
+button.big{width:100%;padding:15px 16px;font-weight:600}
+.pill{display:inline-block;font-size:11px;letter-spacing:.02em;padding:3px 9px;border-radius:999px;background:#eceff3;color:#39434d}
+.pill.ok{background:#e7f6ec;color:var(--green)}
+.pill.part{background:#fff4e5;color:var(--amber)}
+.pill.wait{background:#e8f0fe;color:#1d4ed8}
+.timer{font-variant-numeric:tabular-nums;font-weight:600}
+.timer.low{color:var(--red)}
+.top{position:sticky;top:0;z-index:6;background:#f2f4f7f2;backdrop-filter:blur(14px);border-bottom:1px solid var(--line);margin:-12px -14px 10px;padding:10px 14px}
+.top .bar{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.stem{font-weight:600;line-height:1.45;margin:6px 0 10px;font-size:16px}
+.opt{display:block;width:100%;text-align:left;border:1px solid var(--line);border-radius:14px;padding:13px 14px;margin:7px 0;line-height:1.45;background:#fff}
+.opt.sel{border-color:var(--blue);background:#eef6ff;font-weight:600}
+.opt.ok{border-color:var(--green);background:#eefaf1}
+.opt.bad{border-color:var(--red);background:#fdeeee}
+textarea{width:100%;min-height:104px;border:1px solid var(--line);border-radius:14px;padding:12px;font:inherit;line-height:1.45;resize:vertical;background:#fff}
+.qfig{display:block;max-width:100%;height:auto;margin:8px 0 4px;border:1px solid var(--line);border-radius:12px;background:#fff;cursor:zoom-in}
+.muted{color:var(--muted);font-size:13px;line-height:1.5}
+.err{color:var(--red);font-size:13px}
+.ok{color:var(--green);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:8px;margin-top:10px}
+.gq{position:relative;border:1px solid var(--line);border-radius:12px;padding:10px 0;font-size:13px;background:#fff;text-align:center}
+.gq.done{background:#e7f6ec;border-color:#bfe3cb;color:#14532d;font-weight:600}
+.gq.part{background:#fff4e5;border-color:#f3d9ac;color:#7c2d12;font-weight:600}
+.gq.cur{outline:2px solid var(--blue);outline-offset:1px}
+.gq.up{opacity:.6}
+.navbar{position:fixed;left:0;right:0;bottom:0;background:#ffffffef;backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px}
+.round{width:46px;height:46px;border-radius:23px;padding:0;font-size:17px;line-height:1}
+.sheet{position:fixed;inset:0;background:#0007;z-index:40;display:flex;align-items:flex-end}
+.sheet .inner{background:#fff;width:100%;max-height:82vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px 24px}
+.zoom{position:fixed;inset:0;background:rgba(8,10,14,.94);z-index:60;overflow:auto;-webkit-overflow-scrolling:touch}
+.zoom .hint{color:#fff;font:600 14px -apple-system,system-ui;padding:14px 16px}
+.zoom img{display:block;width:100%;max-width:900px;margin:0 auto 24px;background:#fff}
+.rec{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
+.dot{width:10px;height:10px;border-radius:5px;background:var(--red);display:inline-block;animation:pulse 1.1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+audio{width:100%;margin-top:8px}
+.strip{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 0 8px}
+.strip img{width:150px;height:auto;flex:0 0 auto;border:1px solid var(--line);border-radius:12px;scroll-snap-align:start;background:#fff}
+.fx{background:#f8fafc;border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
+.fx p{margin:6px 0;line-height:1.55;font-size:14px}
+.hide{display:none!important}
+</style></head>
+<body>
+<div class="wrap" id="app"><p class="muted">Loading</p></div>
+<div class="navbar hide" id="nav"><span id="navL" class="muted"></span><span class="row"><span id="navT" class="muted"></span><button class="primary" id="navR">Submit test</button></span></div>
+<script>
+/* ------------------------------------------------------------------
+   One page. Every test is a slug in the address. Nothing is created
+   until she presses Start.
+------------------------------------------------------------------- */
+var DB = {
+  url: 'https://phrvbgsrphliofmjiiel.supabase.co',
+  key: 'sb_publishable_0NygMfSr7TJEUomgjAEYhw_Jm2dEJ5d',
+  figures: 'https://phrvbgsrphliofmjiiel.supabase.co/storage/v1/object/public/figures/',
+  audio:   'https://phrvbgsrphliofmjiiel.supabase.co/storage/v1/object/public/recordings/',
+  pages:   'https://krishnagoelx.github.io/pharma-anaesthesia-respiratory-test/',
+  slug: new URLSearchParams(location.search).get('test') || '',
+  name: new URLSearchParams(location.search).get('name') || localStorage.getItem('pt_name_v1') || 'Pragya'
+};
+var RPC = {
+  start:   'start_or_resume_attempt',   /* falls back to start_attempt until the database change lands */
+  find:    'find_attempt',
+  paper:   'get_attempt_paper',
+  audio:   'recording_url',
+  results: 'get_results',
+  mcq:     'save_mcq',
+  typed:   'save_typed',
+  upload:  'create_recording_upload',
+  confirm: 'confirm_recording',
+  submit:  'submit_attempt'
+};
+var S = {
+  screen: 'boot', token: null, attempt: null, test: null, sections: [],
+  answers: {}, deadline: null, left: '', resumeInfo: null, section: 0,
+  grid: false, micOk: null, rec: null, blobs: {}, autoFilled: {}, busy: {}, urls: {}
+};
+
+/* ---------- helpers ---------- */
+function el(id){ return document.getElementById(id); }
+function esc(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+function rpc(fn, body){
+  return fetch(DB.url+'/rest/v1/rpc/'+fn, {
+    method:'POST',
+    headers:{ apikey:DB.key, Authorization:'Bearer '+DB.key, 'Content-Type':'application/json' },
+    body: JSON.stringify(body||{})
+  }).then(function(r){
+    if (r.status===204) return null;
+    return r.text().then(function(t){
+      if (!r.ok) throw new Error(fn+': '+t.slice(0,200));
+      try { return JSON.parse(t); } catch(e){ return t; }
+    });
+  });
+}
+function api(path){
+  return fetch(DB.url+'/rest/v1/'+path, { headers:{ apikey:DB.key, Authorization:'Bearer '+DB.key } })
+    .then(function(r){ return r.json(); });
+}
+function allQuestions(){ var o=[]; (S.sections||[]).forEach(function(s){ (s.questions||[]).forEach(function(q){ o.push(q); }); }); return o; }
+function secQuestions(i){ return (S.sections[i]||{}).questions || []; }
+function isAnswered(q){
+  var a = S.answers[q.code] || {};
+  if (q.kind==='mcq') return !!a.label;
+  return !!(a.recording_id || (a.text && String(a.text).trim()));
+}
+function countIn(sec){ var n=0; (sec.questions||[]).forEach(function(q){ if (isAnswered(q)) n++; }); return n; }
+function answeredTotal(){ var n=0; allQuestions().forEach(function(q){ if (isAnswered(q)) n++; }); return n; }
+
+/* ---------- timer ---------- */
+function tickTimer(){
+  if (!S.deadline) return;
+  var ms = S.deadline - Date.now(), over = ms < 0;
+  ms = Math.abs(ms);
+  var m = Math.floor(ms/60000), s = Math.floor(ms%60000/1000);
+  S.left = (over?'-':'') + m + ':' + (s<10?'0':'') + s;
+  S.over = over;
+  var t = el('tm'); if (t) { t.textContent = S.left; t.className = 'timer' + (over || ms<300000 ? ' low' : ''); }
+  var t2 = el('tm2'); if (t2) { t2.textContent = S.left; t2.className = 'timer' + (over || ms<300000 ? ' low' : ''); }
+}
+
+/* ---------- boot ---------- */
+function boot(){
+  if (!DB.slug) return renderChooser();
+  api('tests?select=title,duration_minutes&slug=eq.'+encodeURIComponent(DB.slug))
+    .then(function(rows){
+      S.test = (rows && rows[0]) || null;
+      return findAttempt();
+    })
+    .then(function(info){ S.resumeInfo = info; S.screen='start'; render(); })
+    .catch(function(e){ S.screen='start'; render(); console.error(e); });
+}
+function findAttempt(){
+  return rpc(RPC.find, { p_test_slug: DB.slug, p_person_name: DB.name })
+    .then(function(r){ return (r && r.found) ? r : null; })
+    .catch(function(){ return null; });   /* function may not exist yet */
+}
+
+/* ---------- screens ---------- */
+function render(){
+  var app = el('app');
+  el('nav').classList.add('hide');
+  if (S.screen==='chooser') return renderChooser();
+  if (S.screen==='start')   return renderStart(app);
+  if (S.screen==='mic')     return renderMic(app);
+  if (S.screen==='sections')return renderSections(app);
+  if (S.screen==='section') return renderSection(app);
+  if (S.screen==='results') return renderResults(app);
+}
+function renderChooser(){
+  el('nav').classList.add('hide');
+  api('tests?select=slug,title,duration_minutes&status=eq.live&order=created_at.asc')
+    .then(function(rows){
+      var h = '<h1>Tests</h1><p class="sub">Pick a test to open it. Nothing starts until you press Start.</p>';
+      (rows||[]).forEach(function(t){
+        h += '<div class="card"><h2>'+esc(t.title)+'</h2><p class="sub">'+esc(t.duration_minutes||60)+' minutes</p>'+
+             '<p><a href="test2.html?test='+encodeURIComponent(t.slug)+'&name='+encodeURIComponent(DB.name)+'">Open</a></p></div>';
+      });
+      if (!rows || !rows.length) h += '<div class="card"><p class="muted">No live tests came back.</p></div>';
+      el('app').innerHTML = h;
+    })
+    .catch(function(e){ el('app').innerHTML = '<div class="card"><p class="err">Could not load the tests. '+esc(e.message)+'</p></div>'; });
+}
+function renderStart(app){
+  var t = S.test || {};
+  var info = S.resumeInfo;
+  var h = '<h1>'+esc(t.title || 'Pharmacology test')+'</h1>';
+  h += '<div class="card"><h2>Before you start</h2><ul class="muted">'
+     + '<li>'+esc(t.duration_minutes||60)+' minutes for the whole test. The clock starts when you press Start, not before. After zero it keeps counting in red and nothing stops.</li>'
+     + '<li>Answer by speaking or by typing. Every question can be answered either way.</li>'
+     + '<li>You can move between questions freely. Your answers save as you go.</li>'
+     + '<li>Check your microphone before you begin, so a broken one is found before the clock starts.</li>'
+     + '</ul></div>';
+  if (info && info.status === 'in_progress') {
+    h += '<div class="card"><h2>Your attempt is open</h2><p class="sub">Started '+esc(fmtWhen(info.started_at))+'. Press Continue to carry on where you left off.</p>'
+       + '<p><button class="primary big" id="go">Continue '+esc(DB.name)+'\u2019s attempt</button></p></div>';
+  } else if (info && info.status === 'submitted') {
+    h += '<div class="card"><h2>Submitted</h2><p class="sub">You have already submitted this test. Press View results to read it again.</p>'
+       + '<p><button class="primary big" id="go">View results</button></p></div>';
+  } else {
+    h += '<div class="card"><p><button class="green big" id="go">Start test</button></p><p class="sub">The clock starts when you press this.</p></div>';
+  }
+  h += '<div class="card"><h2>Microphone check</h2><p class="sub">Record a few seconds and listen to it back.</p>'
+     + '<p><button id="mic">Open the microphone check</button> <span id="micres" class="muted"></span></p></div>';
+  app.innerHTML = h;
+  el('mic').onclick = function(){ S.screen='mic'; render(); };
+  el('go').onclick = function(){
+    var b = el('go'); b.disabled = true; b.textContent = 'Starting';
+    var body = { p_test_slug: DB.slug, p_person_name: DB.name, p_device: { id: deviceId(), ua: navigator.userAgent.slice(0,80) } };
+    var call = rpc(RPC.start, body).catch(function(e){
+      /* the resume function may not exist yet: fall back to the plain start */
+      if (RPC.start === 'start_or_resume_attempt') { RPC.start = 'start_attempt'; return rpc('start_attempt', body); }
+      throw e;
+    });
+    call.then(function(r){
+      var row = Array.isArray(r) ? r[0] : r;
+      if (!row || !row.out_access_token) throw new Error('no token: '+JSON.stringify(r).slice(0,160));
+      S.token = row.out_access_token;
+      S.attempt = row.out_attempt_id;
+      if (row.out_duration_minutes) S.deadline = Date.now() + row.out_duration_minutes*60000;
+      setInterval(tickTimer, 1000); tickTimer();
+      return loadPaper();
+    }).then(function(){
+      S.screen = 'sections'; render();
+    }).catch(function(e){
+      b.disabled = false; b.textContent = 'Start test';
+      el('app').insertAdjacentHTML('afterbegin','<div class="card"><p class="err">Could not start: '+esc(e.message)+'</p></div>');
+    });
+  };
+}
+function renderMic(app){
+  var h = '<h1>Microphone check</h1>'
+    + '<div class="card"><p class="sub">Press record, say a few words, press stop, then listen. If nothing plays back, the microphone is not reaching the page: allow it in the browser settings for this site, then try again. You can still type every answer.</p>'
+    + '<div class="rec"><button class="primary" id="mr">Record</button><span id="mst" class="muted">not tested yet</span></div>'
+    + '<div id="maudio"></div></div>'
+    + '<div class="card"><button class="ghost big" id="back">Back</button></div>';
+  app.innerHTML = h;
+  el('back').onclick = function(){ S.screen='start'; render(); };
+  el('mr').onclick = micRecord;
+}
+function micRecord(){
+  var b = el('mr'), st = el('mst');
+  if (!navigator.mediaDevices || !window.MediaRecorder) { st.innerHTML = '<span class="err">This browser cannot record. Open the link in Safari on iPhone or Chrome on Android, over https.</span>'; return; }
+  if (b.dataset.on === '1') { if (S.micMr) S.micMr.stop(); return; }
+  navigator.mediaDevices.getUserMedia({ audio: true }).then(function(stream){
+    var chunks = [];
+    var mr = new MediaRecorder(stream);
+    S.micMr = mr;
+    mr.ondataavailable = function(e){ if (e.data && e.data.size) chunks.push(e.data); };
+    mr.onstop = function(){
+      stream.getTracks().forEach(function(t){ t.stop(); });
+      b.dataset.on='0'; b.textContent='Record again'; b.classList.remove('primary');
+      var blob = new Blob(chunks, { type: (mr.mimeType||'audio/webm').split(';')[0] });
+      el('maudio').innerHTML = '';
+      var au = document.createElement('audio'); au.controls = true; au.src = URL.createObjectURL(blob);
+      el('maudio').appendChild(au);
+      st.innerHTML = blob.size ? '<span class="ok">Recorded '+Math.round(blob.size/1024)+' kB. Press play. If you hear yourself, the microphone works.</span>' : '<span class="err">Nothing was recorded. Check the microphone.</span>';
+      if (blob.size) S.micOk = true;
+    };
+    b.dataset.on='1'; b.textContent='Stop'; st.textContent='recording';
+    mr.start();
+  }).catch(function(e){
+    var m = e && e.name === 'NotAllowedError'
+      ? 'Microphone is blocked. Tap Allow when the browser asks, or enable the microphone for this site in the browser settings, then try again. You can still type every answer.'
+      : e && e.name === 'NotFoundError' ? 'No microphone found on this device. You can still type every answer.' : 'Could not start the microphone: '+(e && e.name || e);
+    st.innerHTML = '<span class="err">'+esc(m)+'</span>';
+  });
+}
+function renderSections(app){
+  var h = '<h1>'+esc((S.test&&S.test.title)||'Test')+'</h1>'
+    + '<p class="sub"><span class="timer" id="tm">'+esc(S.left)+'</span> left \u00b7 attempt <b>'+esc(shortId(S.token))+'</b> for '+esc(DB.name)+'</p>';
+  (S.sections||[]).forEach(function(sec,i){
+    var n = (sec.questions||[]).length, done = countIn(sec);
+    var state = done === 0 ? '<span class="pill">Not started</span>' : (done >= n ? '<span class="pill ok">All answered</span>' : '<span class="pill part">'+done+' of '+n+' answered</span>');
+    h += '<div class="card"><div class="spread"><h2>'+esc(sec.title)+'</h2>'+state+'</div>'
+       + '<p class="sub">'+n+' questions \u00b7 '+esc(sec.kind==='mcq'?'multiple choice':'spoken answers')+'</p>'
+       + '<p><button class="primary" data-sec="'+i+'">'+(done?'Continue':'Open')+'</button></p></div>';
+  });
+  h += '<div class="card"><p class="sub">Submit once, when you are finished. Every question is graded afterwards.</p><p><button class="green big" id="sub">Submit test</button></p><p class="sub" id="subst"></p></div>';
+  app.innerHTML = h;
+  tickTimer();
+  app.querySelectorAll('[data-sec]').forEach(function(b){ b.onclick = function(){ S.section = +b.dataset.sec; S.screen='section'; render(); }; });
+  el('sub').onclick = submitTest;
+}
+function renderSection(app){
+  var sec = S.sections[S.section] || { questions: [] };
+  var qs = sec.questions || [];
+  var done = countIn(sec);
+  var h = '<div class="top"><div class="bar"><button class="ghost" id="back">\u2190 Sections</button>'
+        + '<span class="timer" id="tm">'+esc(S.left)+'</span>'
+        + '<button class="ghost" id="cnt">\u2630 '+done+'/'+qs.length+'</button></div></div>'
+        + '<h1>'+esc(sec.title)+'</h1>';
+  qs.forEach(function(q,i){ h += card(q,i); });
+  h += '<div class="card"><button class="ghost big" id="back2">\u2190 Back to sections</button></div>';
+  app.innerHTML = h;
+  el('nav').classList.remove('hide');
+  el('navL').textContent = done+' of '+qs.length+' answered';
+  el('navT').innerHTML = '<span class="timer" id="tm2">'+esc(S.left)+'</span>';
+  el('navR').classList.add('hide');
+  tickTimer();
+  el('back').onclick = el('back2').onclick = function(){ S.screen='sections'; render(); };
+  el('cnt').onclick = function(){ S.grid = true; openGrid(); };
+  wire();
+}
+function card(q,i){
+  var a = S.answers[q.code] || {};
+  var h = '<div class="card" id="q-'+esc(q.code)+'">'
+        + '<div class="row"><span class="pill">'+esc(q.code)+'</span><span class="pill">'+esc(q.kind==='mcq'?'multiple choice':'spoken')+'</span></div>'
+        + '<div class="stem">'+esc(q.stem)+'</div>';
+  if (q.figure_path) h += '<img class="qfig" loading="lazy" data-fig="'+esc(DB.figures+q.figure_path)+'" alt="Figure for this question">';
+  if (q.kind==='mcq') {
+    (q.options||[]).forEach(function(o,j){
+      h += '<button class="opt'+(a.label===o.label?' sel':'')+'" data-code="'+esc(q.code)+'" data-label="'+esc(o.label)+'">'
+         + String.fromCharCode(65+j)+'. '+esc(o.text)+'</button>';
+    });
+  } else {
+    h += '<textarea data-code="'+esc(q.code)+'" placeholder="Type your answer">'+esc(a.text||'')+'</textarea>'
+       + '<div class="rec"><button data-rec="'+esc(q.code)+'">Record</button><span class="muted" id="st-'+esc(q.code)+'">'+(a.recording_id?'recording saved':'')+'</span></div>'
+       + '<div id="rb-'+esc(q.code)+'"></div>';
+  }
+  return h+'</div>';
+}
+function wire(){
+  document.querySelectorAll('.opt').forEach(function(b){
+    b.onclick = function(){
+      var code=b.dataset.code, label=b.dataset.label;
+      S.answers[code] = S.answers[code] || {};
+      S.answers[code].label = label;
+      document.querySelectorAll('.opt[data-code="'+code+'"]').forEach(function(x){ x.classList.toggle('sel', x===b); });
+      refreshCounts();
+      rpc(RPC.mcq, { p_token:S.token, p_question_code:code, p_option_label:label }).catch(function(e){ console.error(e); });
+    };
+  });
+  document.querySelectorAll('textarea[data-code]').forEach(function(t){
+    var timer=null;
+    t.oninput = function(){
+      var code=t.dataset.code;
+      S.answers[code]=S.answers[code]||{};
+      S.answers[code].text=t.value;
+      refreshCounts();
+      clearTimeout(timer);
+      timer=setTimeout(function(){ rpc(RPC.typed,{p_token:S.token,p_question_code:code,p_text:t.value}).catch(function(e){console.error(e);}); },900);
+    };
+  });
+  document.querySelectorAll('[data-rec]').forEach(function(b){
+    b.onclick = function(){ el('st-'+b.dataset.rec).textContent = 'the recorder arrives in the next build step'; };
+  });
+  document.querySelectorAll('img.qfig').forEach(function(im){ im.onclick=function(){ zoom(im.dataset.fig); }; });
+}
+function refreshCounts(){
+  var sec = S.sections[S.section] || { questions: [] };
+  var done = countIn(sec), n=(sec.questions||[]).length;
+  var c = el('cnt'); if (c) c.textContent = '\u2630 '+done+'/'+n;
+  el('navL').textContent = done+' of '+n+' answered';
+  if (S.grid) openGrid();
+}
+function openGrid(){
+  var sec = S.sections[S.section] || { questions: [] };
+  var qs = sec.questions || [];
+  var h = '<div class="sheet" id="sheet"><div class="inner"><div class="spread"><h2>'+esc(sec.title)+'</h2><button class="ghost" id="x">Close</button></div>'
+        + '<p class="sub">'+countIn(sec)+' of '+qs.length+' answered. Tap a number to go to it.</p><div class="grid">';
+  qs.forEach(function(q,i){
+    var cls = isAnswered(q) ? 'done' : '';
+    if (S.blobs[q.code] || (S.answers[q.code] && S.answers[q.code].uploading)) cls = 'up';
+    h += '<button class="gq '+cls+'" data-go="'+esc(q.code)+'">'+(i+1)+'</button>';
+  });
+  h += '</div></div></div>';
+  document.body.insertAdjacentHTML('beforeend', h);
+  el('x').onclick = function(){ el('sheet').remove(); S.grid=false; };
+  el('sheet').onclick = function(e){ if (e.target.id==='sheet') { e.target.remove(); S.grid=false; } };
+  document.querySelectorAll('[data-go]').forEach(function(b){
+    b.onclick = function(){
+      el('sheet').remove(); S.grid=false;
+      var t = el('q-'+b.dataset.go); if (t) t.scrollIntoView({ block:'start' });
+    };
+  });
+}
+function zoom(src){
+  var o = document.createElement('div'); o.className='zoom';
+  o.innerHTML = '<div class="hint">Tap to close. Pinch or scroll to look closer.</div><img src="'+esc(src)+'" alt="">';
+  o.onclick = function(){ o.remove(); };
+  document.body.appendChild(o);
+}
+
+/* ---------- paper ---------- */
+function loadPaper(){
+  /* While the attempt is open the page never touches a table: the paper comes from
+     get_attempt_paper, which carries no key material. Results come from get_results,
+     which only reveals the key after submit. */
+  var open = !S.mode || S.mode !== 'results';
+  var call = open ? rpc(RPC.paper, { p_token: S.token }) : rpc(RPC.results, { p_token: S.token });
+  return call.then(function(d){
+    if (!d) throw new Error('the attempt could not be read');
+    S.sections = d.sections || [];
+    var keep = S.answers; S.answers = {};
+    allQuestions().forEach(function(q){
+      var prev = keep[q.code] || {};
+      var serverText = q.typed_text || '';
+      S.answers[q.code] = {
+        label: q.selected || null,
+        text: (prev.localText && prev.localText.length > serverText.length) ? prev.localText : (serverText || prev.text || ''),
+        localText: prev.localText || '',
+        recording_id: (q.recording && (q.recording.path || q.recording.id)) || null,
+        recording_path: (q.recording && q.recording.path) || null,
+        recording_bytes: q.recording ? q.recording.bytes : null,
+        transcript: q.transcript || null
+      };
+    });
+    if (d.attempt && d.attempt.deadline_at) S.deadline = new Date(d.attempt.deadline_at).getTime();
+    if (d.attempt && d.attempt.status && d.attempt.status !== 'in_progress' && d.attempt.status !== 'open') S.mode = 'results';
+    return d;
+  });
+}
+function audioSrc(code, path, node){
+  if (S.urls[code]) { node.src = S.urls[code]; return; }
+  rpc(RPC.audio, { p_token: S.token, p_question_code: code, p_seconds: 3600 })
+    .then(function(u){ S.urls[code] = u || (DB.audio + path); node.src = S.urls[code]; })
+    .catch(function(){ S.urls[code] = DB.audio + path; node.src = S.urls[code]; });
+}
+function submitTest(){
+  var left = allQuestions().length - answeredTotal();
+  var msg = left ? (left+' question'+(left===1?'':'s')+' not answered yet. Submit anyway?') : 'Submit the test? You cannot change answers afterwards.';
+  if (!confirm(msg)) return;
+  var b = el('sub'); b.disabled = true; b.textContent = 'Submitting';
+  rpc(RPC.submit, { p_token: S.token }).then(function(){ return loadPaper(); })
+    .then(function(){ S.deadline=null; S.screen='results'; render(); })
+    .catch(function(e){ b.disabled=false; b.textContent='Submit test'; el('subst').innerHTML='<span class="err">'+esc(e.message)+'</span>'; });
+}
+
+/* ---------- results ---------- */
+function renderResults(app){
+  var h = '<h1>Results</h1><p class="sub">'+esc((S.test&&S.test.title)||'')+' \u00b7 '+esc(DB.name)+'</p>';
+  (S.sections||[]).forEach(function(sec){
+    var qs = sec.questions||[];
+    if (!qs.length) return;
+    h += '<div class="card"><h2>'+esc(sec.title)+'</h2><p class="sub">'+qs.length+' questions \u00b7 '+countIn(sec)+' answered</p></div>';
+    qs.forEach(function(q){ h += resultCard(q); });
+  });
+  app.innerHTML = h;
+  document.querySelectorAll('img.qfig, img.crop').forEach(function(im){ im.onclick=function(){ zoom(im.getAttribute('src')); }; });
+  document.querySelectorAll('audio[data-path]').forEach(function(au){ audioSrc(au.dataset.code, au.dataset.path, au); });
+}
+function resultCard(q){
+  var a = S.answers[q.code] || {};
+  var h = '<div class="card"><div class="row"><span class="pill">'+esc(q.code)+'</span>'
+        + (q.level ? '<span class="pill">'+esc(levelWord(q.level))+'</span>' : '')
+        + (isAnswered(q) ? '' : '<span class="pill">not attempted</span>')+'</div>'
+        + '<div class="stem">'+esc(q.stem)+'</div>';
+  if (q.recording && q.recording.path) h += '<audio controls preload="none" data-code="'+esc(q.code)+'" data-path="'+esc(q.recording.path)+'"></audio>';
+  if (q.transcript) h += '<div class="fx"><b>What you said</b><p>'+esc(q.transcript)+'</p></div>';
+  if (q.kind==='mcq') {
+    (q.options||[]).forEach(function(o){
+      var cls='opt';
+      if (q.correct_option && o.label===q.correct_option) cls+=' ok';
+      else if (a.label===o.label) cls+=' bad';
+      h += '<div class="'+cls+'">'+esc(o.label)+'. '+esc(o.text)+(a.label===o.label?' <b>(your answer)</b>':'')+'</div>';
+    });
+  } else if (q.typed_text) {
+    h += '<div class="fx"><b>Your answer</b><p>'+esc(q.typed_text)+'</p></div>';
+  }
+  if (q.feedback) h += '<div class="fx"><b>Feedback</b><p>'+esc(typeof q.feedback==='string'?q.feedback:JSON.stringify(q.feedback))+'</p></div>';
+  if (q.explanation) h += '<div class="fx"><b>Answer and explanation</b><p>'+esc(q.explanation)+'</p></div>';
+  var cs = q.crops || [];
+  if (cs.length) {
+    h += '<div class="strip">'+cs.map(function(c){
+      var p = c.path || c;
+      return '<img class="crop" loading="lazy" src="'+esc(DB.pages+p)+'" alt="Book page" onerror="this.style.display=\'none\'">';
+    }).join('')+'</div>';
+  }
+  return h+'</div>';
+}
+function levelWord(l){ return ({1:'easy',2:'medium',3:'hard'})[l] || ('level '+l); }
+
+/* ---------- misc ---------- */
+function deviceId(){
+  var d = localStorage.getItem('pt_device_v1');
+  if (!d) { d='d-'+Math.random().toString(36).slice(2,10); localStorage.setItem('pt_device_v1', d); }
+  return d;
+}
+function shortId(t){ return t ? String(t).slice(0,8) : ''; }
+function fmtWhen(iso){
+  if (!iso) return '';
+  try { return new Date(iso).toLocaleString(); } catch(e){ return iso; }
+}
+window.addEventListener('beforeunload', function(e){ if (S.rec) { e.preventDefault(); e.returnValue=''; } });
+boot();
+</script>
+</body></html>
