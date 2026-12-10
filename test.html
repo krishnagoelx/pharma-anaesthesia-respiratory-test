@@ -23,6 +23,9 @@ textarea.auto{background:#f7fbff;border-color:#bcdcff}
 textarea{width:100%;min-height:110px;border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit;line-height:1.45;resize:vertical}
 .strip{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 2px 4px}
 .strip img{width:168px;height:auto;border-radius:10px;border:1px solid var(--line);scroll-snap-align:start}
+.qfig{display:block;max-width:100%;height:auto;margin:10px 0;border:1px solid var(--line);border-radius:10px;cursor:zoom-in;background:#fff}
+.zoom{position:fixed;inset:0;background:rgba(10,12,16,.88);display:flex;align-items:center;justify-content:center;z-index:99;padding:14px}
+.zoom img{max-width:100%;max-height:100%;border-radius:8px;background:#fff}
 .muted{color:var(--muted);font-size:13px;line-height:1.45}
 .err{color:var(--red);font-size:13px}
 .rec{display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap}
@@ -45,6 +48,7 @@ var DB = {
   url: 'https://phrvbgsrphliofmjiiel.supabase.co',
   key: 'sb_publishable_0NygMfSr7TJEUomgjAEYhw_Jm2dEJ5d',
   pagesBase: 'https://krishnagoelx.github.io/pharma-anaesthesia-respiratory-test/',
+  figuresBase: 'https://phrvbgsrphliofmjiiel.supabase.co/storage/v1/object/public/figures/',
   slug: (new URLSearchParams(location.search).get('test') || 'pharma-anaesthesia-respiratory-a'),
   start:    { fn: 'start_attempt',           p: { slug: 'p_test_slug', name: 'p_person_name', device: 'p_device' } },
   results:  { fn: 'get_results',             p: { token: 'p_token' } },
@@ -118,6 +122,7 @@ function card(q) {
   var pg = pageOf(q);
   var h = '<div class="card" id="q-' + esc(q.code) + '"><div><span class="bd' + (done ? ' done' : '') + '">' + esc(q.code) + '</span><span class="bd">' + esc(q.kind) + '</span>' + (pg ? '<span class="bd">page ' + esc(pg) + '</span>' : '') + '</div>';
   h += '<div class="stem">' + esc(q.stem) + '</div>';
+  if (q.figure_path) h += '<img class="qfig" src="' + esc(DB.figuresBase + q.figure_path) + '" alt="Figure for this question">';
   if (q.kind === 'mcq') {
     shuffled(q).forEach(function (o, i) {
       h += '<button class="opt' + (a.label === o.label ? ' sel' : '') + '" data-code="' + esc(q.code) + '" data-label="' + esc(o.label) + '">'
@@ -419,6 +424,16 @@ function poll() {
     refresh().catch(function () {});
   }, 2000);
 }
+
+document.addEventListener('click', function (e) {
+  var t = e.target;
+  if (t && t.classList && t.classList.contains('qfig')) {
+    var ov = document.createElement('div'); ov.className = 'zoom';
+    var im = document.createElement('img'); im.src = t.src; im.alt = t.alt || 'Figure';
+    ov.appendChild(im); document.body.appendChild(ov);
+    ov.addEventListener('click', function () { ov.remove(); });
+  }
+});
 
 fetch(DB.url + '/rest/v1/tests?slug=eq.' + encodeURIComponent(DB.slug) + '&select=title', { headers: { apikey: DB.key, Authorization: 'Bearer ' + DB.key } })
   .then(function (r) { return r.json(); })
