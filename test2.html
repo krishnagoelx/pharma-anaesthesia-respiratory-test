@@ -45,6 +45,7 @@ textarea{width:100%;min-height:104px;border:1px solid var(--line);border-radius:
 .gq.part{background:#fff4e5;border-color:#f3d9ac;color:#7c2d12;font-weight:600}
 .gq.cur{outline:2px solid var(--blue);outline-offset:1px}
 .gq.up{opacity:.6}
+.gq.wrong{background:#fde8e8;border-color:#f0b4b4;color:#7f1d1d;font-weight:600}
 .blk{margin:16px 0 4px;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:#5a6673}
 .ans{margin:6px 0;line-height:1.5}
 .gsec{margin:16px 0 2px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#5a6673}
@@ -1182,7 +1183,11 @@ function resultCard(q){
   if (answered) {
     h += '<h3 class="blk">Your answer</h3>';
     if (mine) h += '<p class="ans">' + esc(mine) + '</p>';
-    else if (q.selected) h += '<p class="ans">Option ' + esc(q.selected) + '</p>';
+    else if (q.selected) {
+      var picked = '';
+      (q.options || []).forEach(function(o){ if (o && o.label === q.selected) picked = o.text || ''; });
+      h += '<p class="ans"><b>' + esc(q.selected) + '.</b> ' + esc(picked) + '</p>';
+    }
     else h += '<p class="ans muted">Nothing was written for this one.</p>';
     if (q.recording && q.recording.path) h += '<div><audio controls preload="none" data-code="' + esc(q.code) + '"></audio></div>';
     h += '<h3 class="blk">Personalized feedback</h3>';
@@ -1196,12 +1201,15 @@ function resultCard(q){
 }
 function resultsGrid(){
   var h = '<div class="card"><h2>All questions</h2><p class="sub">' + answeredTotal() + ' of ' + allQuestions().length
-        + ' answered. Green is attempted, white is not. Tap a number to go to its result.</p>';
+        + ' answered. Green is answered and correct, red is answered and wrong, a blank number is not attempted. Tap a number to go to its result.</p>';
   (S.sections || []).forEach(function(sec, si){
     var qs = sec.questions || []; if (!qs.length) return;
     h += '<h3 class="gsec">' + esc(secTitle(sec)) + ' <span class="muted">' + countIn(sec) + ' of ' + qs.length + '</span></h3><div class="grid">';
     qs.forEach(function(q){
-      h += '<button class="gq ' + (isAnswered(q) ? 'done' : '') + '" data-rgo="' + esc(q.code) + '">' + esc(posOf(q.code)) + '</button>';
+      var cls = '';
+      if (q.is_correct === true) cls = 'done';
+      else if (q.is_correct === false) cls = 'wrong';
+      h += '<button class="gq ' + cls + '" data-rgo="' + esc(q.code) + '">' + esc(posOf(q.code)) + '</button>';
     });
     h += '</div>';
   });
