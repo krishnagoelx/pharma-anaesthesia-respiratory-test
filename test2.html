@@ -968,6 +968,7 @@ function otherSlug(done){
 }
 function renderResults(app){
   var h = '<h1>Results</h1><p class="sub">'+esc((S.test&&S.test.title)||'')+' \u00b7 '+esc(DB.name)+'</p>';
+  h += gradingNote();
   (S.sections||[]).forEach(function(sec){
     var qs = sec.questions||[];
     if (!qs.length) return;
@@ -1227,6 +1228,7 @@ function resultCard(q){
            : ((q.transcript && String(q.transcript).trim()) ? q.transcript : '');
   var h = '<div class="card" id="r-' + esc(q.code) + '" data-sig="' + esc(resSig(q)) + '">'
         + '<div class="row"><span class="pill">' + esc(posOf(q.code)) + '</span>'
+        + (q.level ? '<span class="pill">' + esc(levelWord(q.level)) + '</span>' : '')
         + (answered ? '' : '<span class="pill">not attempted</span>') + '</div>'
         + '<div class="stem">' + esc(q.stem) + '</div>';
   if (q.figure_path) h += '<img class="qfig" loading="lazy" decoding="async" src="' + esc(qfigSrc(q.figure_path)) + '" data-fb="' + esc(DB.figures + q.figure_path) + '" onerror="qfigFallback(this)" alt="Figure for this question">';
@@ -1252,7 +1254,7 @@ function resultCard(q){
     h += '<div class="strip">' + cs.map(function(c){
       var p = (c && c.path) ? c.path : c;
       var pg = (c && c.page) ? ('Book page ' + c.page) : 'Book page';
-      return '<img class="crop" loading="eager" decoding="async" src="' + esc(DB.pages + p) + '" alt="' + esc(pg) + '">';
+      return '<img class="crop" loading="lazy" decoding="async" src="' + esc(DB.pages + p) + '" alt="' + esc(pg) + '">';
     }).join('') + '</div>';
   }
   return h + '</div>';
@@ -1260,10 +1262,22 @@ function resultCard(q){
 function resSig(q){
   return [q.transcript || '', feedbackText(q.feedback) || '', q.is_correct, q.grade_status || '', q.typed_text || ''].join('|');
 }
-function transcriptPending(){
-  return allQuestions().some(function(q){
-    return !!(q.recording && q.recording.path) && !(q.transcript && String(q.transcript).trim());
-  });
+function stillGrading(){
+  return allQuestions().filter(function(q){
+    if (!isAnswered(q)) return false;
+    var fb = feedbackText(q.feedback);
+    if (!fb) return true;
+    if (q.recording && q.recording.path && !(q.transcript && String(q.transcript).trim())) return true;
+    return false;
+  }).length;
+}
+function transcriptPending(){ return stillGrading() > 0; }
+function gradingNote(){
+  var n = stillGrading();
+  if (!n) return '';
+  return '<div class="card" id="gradingnote"><h2>Grading is still running</h2>'
+       + '<p class="sub">' + n + ' answered ' + (n === 1 ? 'question has' : 'questions have')
+       + ' not been graded yet. This page fills each card in as it lands, and you do not need to reload.</p></div>';
 }
 function pollResults(){
   if (S.resPoll) return;
@@ -1283,6 +1297,8 @@ function pollResults(){
       });
       document.querySelectorAll('img.qfig, img.crop').forEach(function(im){ if (!im.onclick) im.onclick = function(){ zoom(im.getAttribute('src')); }; });
       document.querySelectorAll('audio[data-code]').forEach(function(au){ if (!au.getAttribute('src')) audioSrc(au.dataset.code, au); });
+      var gn = el('gradingnote');
+      if (gn) { var nh = gradingNote(); if (nh) { var t2 = document.createElement('div'); t2.innerHTML = nh; gn.replaceWith(t2.firstChild); } else { gn.remove(); } }
     }).catch(function(){});
   }, 8000);
 }
