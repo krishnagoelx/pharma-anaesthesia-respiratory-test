@@ -8,6 +8,14 @@ var LS = 'ptB_state_v1';
 var BM = window.BOOKMAP || {};
 function $(s, r) { return (r || document).querySelector(s); }
 function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function fxobj(e) {
+  if (e == null) return '';
+  if (typeof e === 'string') return fxhtml(e);
+  var h = '';
+  if (e.answer) h += '<p class="ans"><b>Answer.</b> ' + esc(e.answer) + '</p>';
+  if (e.explanation) h += fxhtml(e.explanation);
+  return h;
+}
 function fxhtml(t) {
   var s = esc(t).replace(/^Model answer\.\s*/i, '').replace(/^Full explanation\.?\s*/i, '');
   s = s.replace(/\*\*(.+?)\*/g, '<b>$1</b>');
@@ -27,6 +35,7 @@ css.textContent = '#resbar{position:fixed;left:0;right:0;bottom:0;background:#1f
 css.textContent += '#res .fx p{margin:8px 0}#res .fx b{font-weight:600}' + '#res{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;-webkit-text-size-adjust:100%}#res .rc{border-radius:14px;border-color:#e3e6ea;box-shadow:0 1px 2px #0000000d}#res .rt{backdrop-filter:saturate(180%) blur(20px);background:#ffffffd9;border-bottom-color:#e3e6ea}#res img{border-radius:12px;border-color:#e3e6ea;display:block;width:100%;height:auto}#res .cr{margin:8px 0}#res .zoomhint{font-size:13px;color:#6b7280;margin:2px 0 0}#zv{position:fixed;inset:0;background:#000;z-index:99;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y pinch-zoom}#zv img{width:220%;max-width:none;border:0;border-radius:0;margin:0}#zv .zbar{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#000000b3;color:#fff;font-size:15px;backdrop-filter:blur(10px)}#zv .zbar button{background:#ffffff26;color:#fff;border:0;border-radius:10px;padding:8px 14px;font-size:15px}#res .fb{background:#f2f7ff;border-radius:12px;padding:10px 12px;margin:8px 0;line-height:1.5}';
 css.textContent += '#res .cstrip{display:flex;gap:10px;overflow-x:auto;-webkit-overflow-scrolling:touch;scroll-snap-type:x mandatory;padding:2px 2px 8px;margin:6px 0}#res .cstrip .cr{flex:0 0 auto;width:168px;scroll-snap-align:start;margin:0}#res .cstrip .cr img{width:168px;height:auto;margin:0;border-radius:10px;border:1px solid #e3e6ea}#res .cstrip::-webkit-scrollbar{height:0}';
 css.textContent += '#res .myrec{margin:8px 0}#res .myrec audio{width:100%}#res .myrec .tr{background:#f6f8fa;border-radius:10px;padding:8px 10px;margin-top:6px;font-size:15px;line-height:1.5}';
+css.textContent += '#res .fx .ans{background:#fff;border-left:3px solid #1f6feb;border-radius:8px;padding:8px 10px;margin:6px 0}';
 document.head.appendChild(css);
 var G = null, grading = 'pending', open = false, timer = null;
 function mcqList() { return (window.__pt && window.__pt.mcqs) || []; }
@@ -108,7 +117,7 @@ function card(i, st) {
   h += fb;
   if (i.kind === 'w') {
   h += '<div class="myrec" data-rec="' + i.id + '"><span class="muted">Loading your recording...</span></div>';  }
-  if (window.EXPL && window.EXPL[i.id]) h += '<div class="fx"><b>Answer and explanation</b>' + fxhtml(window.EXPL[i.id]) + '</div>';
+  if (window.EXPL && window.EXPL[i.id]) h += '<div class="fx"><b>Answer and explanation</b>' + fxobj(window.EXPL[i.id]) + '</div>';
   h += '<p class="muted"><b>Book:</b> ' + esc(b.src) + '</p>';
   if (b.note) h += '<p class="muted">' + esc(b.note) + '</p>';
   if (b.crops && b.crops.length) { h += '<div class="cstrip">'; b.crops.forEach(function (c) { h += '<div class="cr" data-crop="' + c + '"><span class="muted">Book page</span></div>'; }); h += '</div><p class="zoomhint">' + (b.crops.length > 1 ? 'Swipe the pages sideways. ' : '') + 'Tap a page to open it full screen, pinch or double tap to zoom.</p>'; }
