@@ -977,6 +977,7 @@ function renderResults(app){
   app.innerHTML = h;
   document.querySelectorAll('img.qfig, img.crop').forEach(function(im){ im.onclick=function(){ zoom(im.getAttribute('src')); }; });
   document.querySelectorAll('audio[data-code]').forEach(function(au){ audioSrc(au.dataset.code, au); });
+  pollResults();
   var ag = el('again');
   if (ag) ag.onclick = function(){
     ag.disabled = true; ag.textContent = 'Opening the start screen';
@@ -1220,7 +1221,7 @@ function resultCard(q){
   var answered = isAnswered(q);
   var mine = (q.typed_text && String(q.typed_text).trim()) ? q.typed_text
            : ((q.transcript && String(q.transcript).trim()) ? q.transcript : '');
-  var h = '<div class="card" id="r-' + esc(q.code) + '">'
+  var h = '<div class="card" id="r-' + esc(q.code) + '" data-sig="' + esc(resSig(q)) + '">'
         + '<div class="row"><span class="pill">' + esc(posOf(q.code)) + '</span>'
         + (answered ? '' : '<span class="pill">not attempted</span>') + '</div>'
         + '<div class="stem">' + esc(q.stem) + '</div>';
@@ -1242,7 +1243,44 @@ function resultCard(q){
   }
   h += '<h3 class="blk">Correct answer and explanation</h3>' + correctLine(q)
      + (q.explanation ? '<p class="ans">' + esc(q.explanation) + '</p>' : '');
+  var cs = q.crops || [];
+  if (cs.length) {
+    h += '<div class="strip">' + cs.map(function(c){
+      var p = (c && c.path) ? c.path : c;
+      var pg = (c && c.page) ? ('Book page ' + c.page) : 'Book page';
+      return '<img class="crop" loading="eager" decoding="async" src="' + esc(DB.pages + p) + '" alt="' + esc(pg) + '">';
+    }).join('') + '</div>';
+  }
   return h + '</div>';
+}
+function resSig(q){
+  return [q.transcript || '', feedbackText(q.feedback) || '', q.is_correct, q.grade_status || '', q.typed_text || ''].join('|');
+}
+function transcriptPending(){
+  return allQuestions().some(function(q){
+    return !!(q.recording && q.recording.path) && !(q.transcript && String(q.transcript).trim());
+  });
+}
+function pollResults(){
+  if (S.resPoll) return;
+  S.resPoll = setInterval(function(){
+    if (S.screen !== 'results' || !S.token) { clearInterval(S.resPoll); S.resPoll = null; return; }
+    if (!transcriptPending()) { clearInterval(S.resPoll); S.resPoll = null; return; }
+    rpc(RPC.results, { p_token: S.token }).then(function(d){
+      if (!d || !d.sections) return;
+      S.sections = d.sections;
+      allQuestions().forEach(function(q){
+        var node = el('r-' + q.code);
+        if (!node) return;
+        if (node.getAttribute('data-sig') === resSig(q)) return;
+        var tmp = document.createElement('div');
+        tmp.innerHTML = resultCard(q);
+        node.replaceWith(tmp.firstChild);
+      });
+      document.querySelectorAll('img.qfig, img.crop').forEach(function(im){ if (!im.onclick) im.onclick = function(){ zoom(im.getAttribute('src')); }; });
+      document.querySelectorAll('audio[data-code]').forEach(function(au){ if (!au.getAttribute('src')) audioSrc(au.dataset.code, au); });
+    }).catch(function(){});
+  }, 8000);
 }
 function resultsGrid(){
   var h = '<div class="card"><h2>All questions</h2><p class="sub">' + answeredTotal() + ' of ' + allQuestions().length
