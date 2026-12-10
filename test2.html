@@ -69,6 +69,17 @@ audio{width:100%;margin-top:8px}
 .hide{display:none!important}
 .qnav{position:fixed;right:12px;bottom:74px;display:flex;flex-direction:column;gap:10px;z-index:7}
 .qnav button{background:#fff;box-shadow:0 2px 10px #0002}
+
+@media print{
+  body{background:#fff}
+  .top,.qnav,.sheet,.zoom,#nav{display:none!important}
+  .card{break-inside:avoid;page-break-inside:avoid;border:1px solid #ddd;margin:0 0 10px}
+  .gq{border:1px solid #bbb!important;background:#fff!important;color:#000!important}
+  .gq.done{background:#d9f0df!important}
+  .gq.wrong{background:#fbdcdc!important}
+  .qfig,img{max-width:100%}
+  @page{size:A4;margin:14mm}
+}
 </style></head>
 <body>
 <div class="wrap" id="app"><p class="muted">Loading</p></div>
@@ -1270,6 +1281,22 @@ function growTa(t){ if (!t || t.tagName !== 'TEXTAREA') return; t.style.height =
 document.addEventListener('input', function(e){ growTa(e.target); }, true);
 new MutationObserver(function(){ document.querySelectorAll('textarea').forEach(growTa); })
   .observe(document.body, {childList:true, subtree:true});
+
+
+/* One button, the phone's own print sheet, no library and no server work. */
+(function(){
+  var orig = renderResults;
+  renderResults = function(app){
+    orig(app);
+    if (document.getElementById("pdfbtn")) return;
+    var host = document.querySelector("#app .card:last-child") || document.getElementById("app");
+    if (!host) return;
+    var p = document.createElement("p");
+    p.innerHTML = '<button class="primary big" id="pdfbtn">Save as PDF</button>';
+    host.insertBefore(p, host.firstChild);
+    document.getElementById("pdfbtn").onclick = function(){ window.print(); };
+  };
+})();
 
 boot();
 </script>
