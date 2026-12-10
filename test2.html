@@ -61,6 +61,8 @@ audio{width:100%;margin-top:8px}
 .fx{background:#f8fafc;border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
 .fx p{margin:6px 0;line-height:1.55;font-size:14px}
 .hide{display:none!important}
+.qnav{position:fixed;right:12px;bottom:74px;display:flex;flex-direction:column;gap:10px;z-index:7}
+.qnav button{background:#fff;box-shadow:0 2px 10px #0002}
 </style></head>
 <body>
 <div class="wrap" id="app"><p class="muted">Loading</p></div>
@@ -286,7 +288,9 @@ function renderSection(app){
         + '<button class="ghost" id="cnt">\u2630 '+done+'/'+qs.length+'</button></div></div>'
         + '<h1>'+esc(sec.title)+'</h1>';
   qs.forEach(function(q,i){ h += card(q,i); });
-  h += '<div class="card"><button class="ghost big" id="back2">\u2190 Back to sections</button></div>';
+  h += '<div class="card"><button class="ghost big" id="back2">\u2190 Back to sections</button></div>'
+     + '<div class="qnav"><button class="round" id="qprev" aria-label="Previous question">\u2191</button>'
+     + '<button class="round" id="qnext" aria-label="Next question">\u2193</button></div>';
   app.innerHTML = h;
   el('nav').classList.remove('hide');
   el('navL').textContent = done+' of '+qs.length+' answered';
@@ -295,6 +299,8 @@ function renderSection(app){
   tickTimer();
   el('back').onclick = el('back2').onclick = function(){ S.screen='sections'; render(); };
   el('cnt').onclick = function(){ S.grid = true; openGrid(); };
+  el('qprev').onclick = function(){ jumpQ(-1); };
+  el('qnext').onclick = function(){ jumpQ(1); };
   wire();
 }
 function card(q,i){
@@ -302,7 +308,7 @@ function card(q,i){
   var h = '<div class="card" id="q-'+esc(q.code)+'">'
         + '<div class="row"><span class="pill">'+esc(q.code)+'</span><span class="pill">'+esc(q.kind==='mcq'?'multiple choice':'spoken')+'</span></div>'
         + '<div class="stem">'+esc(q.stem)+'</div>';
-  if (q.figure_path) h += '<img class="qfig" loading="lazy" data-fig="'+esc(DB.figures+q.figure_path)+'" alt="Figure for this question">';
+  if (q.figure_path) h += '<img class="qfig" loading="lazy" src="'+esc(DB.figures+q.figure_path)+'" alt="Figure for this question">';
   if (q.kind==='mcq') {
     (q.options||[]).forEach(function(o,j){
       h += '<button class="opt'+(a.label===o.label?' sel':'')+'" data-code="'+esc(q.code)+'" data-label="'+esc(o.label)+'">'
@@ -341,8 +347,20 @@ function wire(){
   document.querySelectorAll('[data-rec]').forEach(function(b){
     b.onclick = function(){ el('st-'+b.dataset.rec).textContent = 'the recorder arrives in the next build step'; };
   });
-  document.querySelectorAll('img.qfig').forEach(function(im){ im.onclick=function(){ zoom(im.dataset.fig); }; });
+  document.querySelectorAll('img.qfig').forEach(function(im){ im.onclick=function(){ zoom(im.getAttribute('src')); }; });
   document.querySelectorAll('audio[data-code]').forEach(function(au){ audioSrc(au.dataset.code, au); });
+}
+function jumpQ(dir){
+  var cards = [].slice.call(document.querySelectorAll('#app .card[id^="q-"]'));
+  if (!cards.length) return;
+  var y = window.pageYOffset + 90, best = -1;
+  for (var i=0;i<cards.length;i++){
+    var top = cards[i].getBoundingClientRect().top + window.pageYOffset;
+    if (dir > 0) { if (top > y + 8) { best = i; break; } }
+    else { if (top < y - 8) best = i; }
+  }
+  if (best < 0) best = dir > 0 ? cards.length - 1 : 0;
+  cards[best].scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 function refreshCounts(){
   var sec = S.sections[S.section] || { questions: [] };
