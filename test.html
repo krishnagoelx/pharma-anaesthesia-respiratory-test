@@ -81,7 +81,7 @@ function personName() {
   if (q) { localStorage.setItem('pt_name_v1', q); return q; }
   return localStorage.getItem('pt_name_v1') || 'Pragya';
 }
-var S = { token: null, attempt: null, test: null, sections: [], questions: [], answers: {}, deadline: null, left: '', poll: null, rec: null, mode: 'exam' };
+var S = { token: null, attempt: null, test: null, sections: [], questions: [], answers: {}, deadline: null, left: '', poll: null, rec: null, mode: 'exam', autoFilled: {} };
 
 function answeredCount() {
   return Object.keys(S.answers).filter(function (k) {
@@ -124,7 +124,14 @@ function card(q) {
         + String.fromCharCode(65 + i) + '. ' + esc(o.text) + '</button>';
     });
   } else {
-    var filled = !!a.transcript && !(a.localText && a.localText.length);
+    var filled = !!a.transcript && !(a.localText && a.localText.length) && !S.autoFilled[q.code];
+    if (filled) {
+      // the transcript lands while she may be on another question: write it into the field once,
+      // never over her own typing, and save it so the field is what gets graded
+      S.autoFilled[q.code] = 1;
+      S.answers[q.code] = a; a.text = a.transcript; a.localText = a.transcript;
+      rpc(DB.saveText, { token: S.token, code: q.code, text: a.transcript }).catch(function () {});
+    }
     h += '<textarea data-code="' + esc(q.code) + '" class="' + (filled ? 'auto' : '') + '" placeholder="Type your answer">' + esc(filled ? a.transcript : (a.text || '')) + '</textarea>';
     if (filled) h += '<div class="status">Written down from your recording. Edit it if anything is wrong.</div>';
     h += '<div class="rec"><button data-rec="' + esc(q.code) + '">Record</button><span class="status" id="st-' + esc(q.code) + '">'
