@@ -1385,6 +1385,7 @@ function renderResults(app){
      + '<p><button class="ghost big" id="other">Go to the other test</button></p></div>';
   app.innerHTML = h;
   document.querySelectorAll('img.qfig').forEach(function(im){ im.onclick = function(){ zoom(im.getAttribute('src')); }; });
+  wireStrips();
   document.querySelectorAll('audio[data-code]').forEach(function(au){ audioSrc(au.dataset.code, au); });
   document.querySelectorAll('[data-rgo]').forEach(function(b){
     b.onclick = function(){ var t = el('r-' + b.dataset.rgo); if (t) t.scrollIntoView({ block:'start' }); };
