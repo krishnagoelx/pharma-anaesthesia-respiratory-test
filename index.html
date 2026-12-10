@@ -7,10 +7,48 @@
 </head><body>
 <div class="home">
 <div class="big">Pharmacology</div>
-<p class="sub">Anaesthesia and Respiratory system. Choose a test. Each test has its own attempt, answers and results.</p>
-<a class="tc a" href="c.html"><div class="k">Test A</div><h2>Anaesthesia and Respiratory</h2><p>71 MCQs, then 23 spoken answers. 60 minutes in total with negative overtime. Every question marked from the book, with an explanation and the book pages.</p><span class="go">Open Test A</span></a>
-<a class="tc b" href="d.html"><div class="k">Test B</div><h2>Book-only test</h2><p>72 MCQs with book figures and 28 spoken answers, built only from what the book explains, with a full explanation and book pages for every question. 60 minutes in total with negative overtime.</p><span class="go">Open Test B</span></a>
-<p class="muted">Test A and Test B are separate. Starting one does not touch the other.</p>
-<p class="muted">Offline version, same questions, keeps the attempt on this device only: <a href="a.html">Test A offline</a> and <a href="b.html">Test B offline</a>.</p>
+<p class="sub">Choose a test. Each test has its own attempt, answers and results.</p>
+<div id="list"><p class="muted">Loading tests...</p></div>
+<p class="muted">Every test here comes from the database. Adding one needs no new page.</p>
 </div>
+<script>
+var DB = { url: 'https://phrvbgsrphliofmjiiel.supabase.co', key: 'sb_publishable_0NygMfSr7TJEUomgjAEYhw_Jm2dEJ5d' };
+function api(path) {
+  return fetch(DB.url + '/rest/v1/' + path, { headers: { apikey: DB.key, Authorization: 'Bearer ' + DB.key } })
+    .then(function (r) { if (!r.ok) throw new Error('db ' + r.status); return r.json(); });
+}
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+  return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function words(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+
+api('tests?select=id,slug,title,duration_minutes,allow_overtime&status=eq.live&order=created_at.asc')
+  .then(function (tests) {
+    if (!tests.length) throw new Error('no live test');
+    return Promise.all(tests.map(function (t) {
+      return api('questions?select=kind&test_id=eq.' + t.id + '&limit=1000').then(function (rows) { return { t: t, rows: rows }; });
+    }));
+  })
+  .then(function (pairs) {
+    var h = '';
+    pairs.forEach(function (p, i) {
+      var t = p.t, n = { mcq: 0, spoken: 0, typed: 0 };
+      p.rows.forEach(function (q) { if (n[q.kind] != null) n[q.kind]++; });
+      var bits = [];
+      if (n.mcq) bits.push(words(n.mcq, 'MCQ', 'MCQs'));
+      if (n.spoken) bits.push(words(n.spoken, 'spoken answer', 'spoken answers'));
+      if (n.typed) bits.push(words(n.typed, 'written answer', 'written answers'));
+      h += '<a class="tc ' + (i % 2 ? 'b' : 'a') + '" href="test.html?test=' + encodeURIComponent(t.slug) + '">' +
+        '<div class="k">Test ' + (i + 1) + '</div>' +
+        '<h2>' + esc(t.title) + '</h2>' +
+        '<p>' + (bits.length ? bits.join(', then ') + '. ' : '') +
+        (t.duration_minutes ? t.duration_minutes + ' minutes' + (t.allow_overtime ? ' with negative overtime' : '') + '. ' : '') +
+        'Marked from the book, with an explanation and the book pages for every question.</p>' +
+        '<span class="go">Open test</span></a>';
+    });
+    document.getElementById('list').innerHTML = h;
+  })
+  .catch(function (e) {
+    document.getElementById('list').innerHTML = '<p class="muted">Could not load the test list: ' + esc(e.message) + '</p>';
+  });
+</script>
 </body></html>
