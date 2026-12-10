@@ -406,6 +406,32 @@ function zoom(src){
 
 /* ---------- recorder (Part 6) ---------- */
 var MAX_REC = 300;
+var IDB = (function(){
+  var dbp = null;
+  function open(){
+    if (dbp) return dbp;
+    dbp = new Promise(function(res, rej){
+      var r = indexedDB.open('pt_takes_v1', 1);
+      r.onupgradeneeded = function(){ r.result.createObjectStore('takes', { keyPath: 'id' }); };
+      r.onsuccess = function(){ res(r.result); };
+      r.onerror = function(){ rej(r.error); };
+    });
+    return dbp;
+  }
+  function tx(mode, fn){
+    return open().then(function(d){ return new Promise(function(res, rej){
+      var t = d.transaction('takes', mode);
+      var req = fn(t.objectStore('takes'));
+      t.oncomplete = function(){ res(req && req.result); };
+      t.onerror = function(){ rej(t.error); };
+    }); });
+  }
+  return {
+    put: function(rec){ return tx('readwrite', function(s){ return s.put(rec); }); },
+    all: function(){ return tx('readonly', function(s){ return s.getAll(); }).then(function(r){ return r || []; }); },
+    del: function(id){ return tx('readwrite', function(s){ return s.delete(id); }); }
+  };
+})();
 function fmtSec(x){ x = Math.max(0, Math.floor(x)); return Math.floor(x/60) + ':' + ('0' + (x%60)).slice(-2); }
 function recElapsed(){ var r = S.rec; return r ? r.acc + (r.paused ? 0 : (Date.now() - r.seg)/1000) : 0; }
 function recBox(q){
@@ -539,6 +565,11 @@ function sendFail(code, why){
 function sendTake(code, attemptNo){
   var t = S.takes[code];
   if (!t) return;
+  t.id = t.id || (String(S.attempt || 'x') + '|' + code + '|' + (t.stopAt || Date.now()));
+  if (!t.saved) {
+    t.saved = true;
+    IDB.put({ id: t.id, attempt: String(S.attempt || ''), code: code, blob: t.blob, type: t.type, secs: t.secs, stopAt: t.stopAt }).catch(function(){});
+  }
   attemptNo = attemptNo || 0;
   t.state = 'sending'; updateRecBox(code);
   t.blob.arrayBuffer().then(function(buf){
@@ -569,6 +600,7 @@ function sendTake(code, attemptNo){
     S.answers[code].pending = false;
     S.answers[code].sendError = null;
     S.answers[code].uploaded_at = Date.now();
+    if (t.id) IDB.del(t.id).catch(function(){});
     delete S.takes[code];
     updateRecBox(code);
     refreshCounts();
@@ -576,10 +608,11 @@ function sendTake(code, attemptNo){
     pollTranscript(code, 0);
   }).catch(function(e){
     var why = String((e && e.message) || e || 'unknown');
-    if (attemptNo >= 3) { sendFail(code, why); return; }
-    var wait = [1500, 3000, 6000, 10000, 15000, 20000, 30000, 30000][attemptNo] || 30000;
+    S.answers[code] = S.answers[code] || {};
+    S.answers[code].sendError = why;
     t.state = 'sending'; updateRecBox(code);
-    setTimeout(function(){ sendTake(code, attemptNo + 1); }, wait);
+    var wait2 = [2000, 4000, 8000, 15000, 30000][Math.min(attemptNo, 4)];
+    setTimeout(function(){ sendTake(code, attemptNo + 1); }, wait2);
   });
 }
 /* The transcript arrives after the send. It fills the box only if she has not written anything. */
@@ -635,6 +668,18 @@ function pollTranscript(code, n){
   }).catch(function(){ if (n > 40) { txStalled(code); return; } setTimeout(function(){ pollTranscript(code, n + 1); }, 3000); });
 }
 
+function resumePendingTakes(){
+  if (!S.attempt) return;
+  IDB.all().then(function(rows){
+    (rows || []).forEach(function(r){
+      if (String(r.attempt) !== String(S.attempt)) return;
+      if (S.takes[r.code]) return;
+      if (S.answers[r.code] && S.answers[r.code].recording_id && !S.answers[r.code].pending) { IDB.del(r.id).catch(function(){}); return; }
+      S.takes[r.code] = { id: r.id, blob: r.blob, type: r.type, secs: r.secs, stopAt: r.stopAt, state: 'sending', saved: true };
+      sendTake(r.code, 0);
+    });
+  }).catch(function(){});
+}
 /* ---------- paper ---------- */
 function loadPaper(){
   /* While the attempt is open the page never touches a table: the paper comes from
@@ -672,6 +717,7 @@ function loadPaper(){
     });
     if (d.attempt && d.attempt.deadline_at) S.deadline = new Date(d.attempt.deadline_at).getTime();
     if (d.attempt && ['submitted','graded','abandoned'].indexOf(d.attempt.status) > -1) S.mode = 'results';
+    else resumePendingTakes();
     return d;
   });
 }
@@ -698,6 +744,21 @@ function submitTest(){
 }
 
 /* ---------- results ---------- */
+function feedbackText(fb){
+  if (!fb) return '';
+  if (typeof fb === 'string') return fb;
+  var out = [];
+  if (fb.note) out.push(String(fb.note));
+  if (fb.hits && fb.hits.length) out.push('What you got: ' + fb.hits.join('; ') + '.');
+  if (fb.missed && fb.missed.length) out.push('What the answer needed that was not there: ' + fb.missed.join('; ') + '.');
+  return out.join(' ');
+}
+function otherSlug(done){
+  return fetch(DB.url + '/rest/v1/rpc/test_summary', { method: 'POST', headers: { apikey: DB.key, Authorization: 'Bearer ' + DB.key, 'Content-Type': 'application/json' }, body: '{}' })
+    .then(function(r){ return r.json(); })
+    .then(function(rows){ var o = (rows||[]).filter(function(t){ return t.slug !== DB.slug; })[0]; done(o ? o.slug : null); })
+    .catch(function(){ done(null); });
+}
 function renderResults(app){
   var h = '<h1>Results</h1><p class="sub">'+esc((S.test&&S.test.title)||'')+' \u00b7 '+esc(DB.name)+'</p>';
   (S.sections||[]).forEach(function(sec){
@@ -706,9 +767,31 @@ function renderResults(app){
     h += '<div class="card"><h2>'+esc(sec.title)+'</h2><p class="sub">'+qs.length+' questions \u00b7 '+countIn(sec)+' answered</p></div>';
     qs.forEach(function(q){ h += resultCard(q); });
   });
+  h += '<div class="card"><h2>What next</h2>'
+     + '<p><button class="primary big" id="again">Attempt this test again</button></p>'
+     + '<p class="sub">A new attempt starts fresh. This result stays as it is.</p>'
+     + '<p><button class="ghost big" id="other">Go to the other test</button></p></div>';
   app.innerHTML = h;
   document.querySelectorAll('img.qfig, img.crop').forEach(function(im){ im.onclick=function(){ zoom(im.getAttribute('src')); }; });
   document.querySelectorAll('audio[data-code]').forEach(function(au){ audioSrc(au.dataset.code, au); });
+  var ag = el('again');
+  if (ag) ag.onclick = function(){
+    ag.disabled = true; ag.textContent = 'Opening the start screen';
+    S.token = null; S.mode = null; S.attempt = null; S.sections = []; S.answers = {}; S.byCode = {}; S.takes = {}; S.rec = null;
+    S.screen = 'start';
+    rpc(RPC.find, { p_test_slug: DB.slug, p_person_name: DB.name }).then(function(r){
+      S.resumeInfo = (Array.isArray(r) ? r[0] : r) || null;
+      render();
+    }).catch(function(){ S.resumeInfo = null; render(); });
+  };
+  var ot = el('other');
+  if (ot) ot.onclick = function(){
+    ot.disabled = true; ot.textContent = 'Looking for the other test';
+    otherSlug(function(slug){
+      if (!slug) { ot.disabled = false; ot.textContent = 'Go to the other test'; return; }
+      location.href = 'test2.html?test=' + encodeURIComponent(slug) + '&name=' + encodeURIComponent(DB.name);
+    });
+  };
 }
 function resultCard(q){
   var a = S.answers[q.code] || {};
@@ -728,7 +811,8 @@ function resultCard(q){
   } else if (q.typed_text) {
     h += '<div class="fx"><b>Your answer</b><p>'+esc(q.typed_text)+'</p></div>';
   }
-  if (q.feedback) h += '<div class="fx"><b>Feedback</b><p>'+esc(typeof q.feedback==='string'?q.feedback:JSON.stringify(q.feedback))+'</p></div>';
+  var fbt = feedbackText(q.feedback);
+  if (fbt) h += '<div class="fx"><b>Feedback</b><p>'+esc(fbt)+'</p></div>';
   if (q.explanation) h += '<div class="fx"><b>Answer and explanation</b><p>'+esc(q.explanation)+'</p></div>';
   var cs = q.crops || [];
   if (cs.length) {
