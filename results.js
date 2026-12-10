@@ -4,6 +4,19 @@ var LS = 'pt2_state_v1';
 var BM = window.BOOKMAP || {};
 function $(s, r) { return (r || document).querySelector(s); }
 function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function fxhtml(t) {
+  var s = esc(t).replace(/^Model answer\.\s*/i, '').replace(/^Full explanation\.?\s*/i, '');
+  s = s.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  var parts = s.split(/\n\s*\n/);
+  if (parts.length < 2) {
+    var sent = s.split(/(?<=\.)\s+(?=[A-Z])/);
+    if (sent.length >= 4) {
+      var mid = Math.ceil(sent.length / 2);
+      parts = [sent.slice(0, mid).join(' '), sent.slice(mid).join(' ')];
+    }
+  }
+  return parts.map(function (p) { return '<p>' + p + '</p>'; }).join('');
+}
 function state() { try { return JSON.parse(localStorage.getItem(LS) || 'null'); } catch (e) { return null; } }
 function allSubmitted(st) { return st && st.sid && st.sec && st.sec.S1 && st.sec.S1.submitted; }
 function secDone(st, q) { var k = q.topic === 'A' ? 'S2' : 'S3'; return !!(st.sec && st.sec[k] && st.sec[k].submitted); }
@@ -19,11 +32,11 @@ function compute(st) {
   var items = [];
   mcqList().forEach(function (q) {
     var ch = st.mcq && st.mcq[q.id], b = bm(q.id);
-    items.push({ id: q.id, kind: 'mcq', q: q, b: b, score: ch === q.ci ? 1 : 0, max: 1, ans: ch });
+    items.push({ id: q.id, kind: 'mcq', q: q, b: b, score: ch === q.ci ? 1 : 0, max: 1, ans: ch, n: items.length + 1, att: ch != null });
   });
   spoken().forEach(function (q) {
     var b = bm(q.id), g = G && G.q && G.q[q.id];
-    items.push({ id: q.id, kind: 'w', q: q, b: b, g: g, score: g ? g.score : null, max: g ? g.max : null });
+    items.push({ id: q.id, kind: 'w', q: q, b: b, g: g, score: g ? g.score : null, max: g ? g.max : null, n: items.length + 1, att: !!(g || (st.sec && st.sec[q.topic === 'A' ? 'S2' : 'S3'] && st.sec[q.topic === 'A' ? 'S2' : 'S3'].submitted)) });
   });
   return items;
 }
@@ -52,60 +65,88 @@ function cls(i) {
   var p = i.score / i.max; return p >= 0.7 ? 'g-ok' : p >= 0.4 ? 'g-mid' : 'g-bad';
 }
 function card(i, st) {
-  var q = i.q, b = i.b, h = '<div class="rc" id="rq-' + i.id + '"><div><span class="bd">' + (i.kind === 'mcq' ? 'MCQ' : 'Spoken') + '</span><span class="bd">' + esc(b.lv) + '</span><span class="bd ' + (b.scope === 'bonus' ? 'b-bonus' : '') + '">' + esc(stLabel(b.st)) + (b.scope === 'bonus' ? ', bonus' : '') + '</span></div><p><b>' + esc(q.q) + '</b></p>';
+  var q = i.q, b = i.b, h = '<div class="rc" id="rq-' + i.id + '"><div><span class="bd">Q' + (i.n || '') + '</span><span class="bd">' + (i.kind === 'mcq' ? 'MCQ' : 'Spoken') + '</span><span class="bd">' + esc(b.lv) + '</span><span class="bd ' + (b.scope === 'bonus' ? 'b-bonus' : '') + '">' + esc(stLabel(b.st)) + (b.scope === 'bonus' ? ', bonus' : '') + '</span></div><p><b>' + esc(q.q) + '</b></p>';
+  var fb = '<div class="fb">';
   if (i.kind === 'mcq') {
     q.o.forEach(function (o, j) { var c = j === q.ci ? 'v-ok' : (j === i.ans ? 'v-bad' : ''); h += '<div class="' + c + '">' + 'ABCD'[j] + '. ' + esc(o) + (j === q.ci ? '  (correct)' : '') + (j === i.ans ? '  (your answer)' : '') + '</div>'; });
-    h += '<p>' + (i.ans == null ? '<span class="v-bad">Not answered.</span>' : i.score ? '<span class="v-ok">Correct, 1 / 1.</span>' : '<span class="v-bad">Wrong, 0 / 1.</span>') + '</p><p>' + esc(q.x) + '</p>';
-    if (i.ans != null && !i.score && G && G.q && G.q[i.id] && G.q[i.id].tempting) h += '<p><b>Why it was tempting:</b> ' + esc(G.q[i.id].tempting) + '</p>';
+    var cor = 'ABCD'[q.ci] + '. ' + q.o[q.ci];
+    if (i.ans == null) fb += '<b>Your feedback.</b> You left this question blank. The answer is <b>' + esc(cor) + '</b>. ' + esc(q.why);
+    else if (i.score) fb += '<b>Your feedback.</b> You chose <b>' + esc('ABCD'[i.ans] + '. ' + q.o[i.ans]) + '</b>. That is right. ' + esc(q.why);
+    else {
+      var g2 = G && G.q && G.q[i.id];
+      fb += '<b>Your feedback.</b> You chose <b>' + esc('ABCD'[i.ans] + '. ' + q.o[i.ans]) + '</b>, which is not the answer here. The answer is <b>' + esc(cor) + '</b>. ' + esc(q.why);
+      if (g2 && g2.tempting) fb += ' That option is the tempting one because ' + esc(g2.tempting);
+    }
+    fb += '</div>';
   } else {
     var g = i.g;
-    if (!g) h += '<p class="muted">' + (secDone(st, q) ? 'Being graded. Your answer was received.' : 'This part has not been submitted yet.') + '</p>';
+    if (!g) fb += '<b>Your feedback.</b> ' + (secDone(st, q) ? 'Your recording and any typed answer are in, and this answer is being graded. The score, your transcription and a playable recording appear here by themselves, usually within 15 minutes of submitting the section.' : 'Not submitted yet, so there is nothing to grade here.') + '</div>';
     else {
-      var p = g.score / g.max; h += '<p>' + '<span class="' + (p >= 0.7 ? 'v-ok' : p >= 0.4 ? 'v-mid' : 'v-bad') + '">' + g.score + ' / ' + g.max + ' (' + (100 * p).toFixed(0) + '%)</span> ' + esc(g.verdict || '') + '</p>';
-      if (g.answer) h += '<p><b>What you said:</b> ' + esc(g.answer) + '</p>';
-      if (g.flags && g.flags.length) h += '<p class="v-mid">Unclear in the recording (not held against you): ' + esc(g.flags.join('; ')) + '</p>';
-      if (g.hits && g.hits.length) h += '<p><b>Covered:</b> ' + esc(g.hits.join('; ')) + '</p>';
-      if (g.missed && g.missed.length) h += '<p><b>Missed:</b> ' + esc(g.missed.join('; ')) + '</p>';
-      if (g.note) h += '<p>' + esc(g.note) + '</p>';
+      var p = g.score / g.max;
+      fb += '<b>Your feedback.</b> You scored <span class="' + (p >= 0.7 ? 'v-ok' : p >= 0.4 ? 'v-mid' : 'v-bad') + '">' + g.score + ' / ' + g.max + ' (' + (100 * p).toFixed(0) + '%)</span>. ' + esc(g.verdict || '');
+      if (g.answer) fb += '<br><b>What you said:</b> ' + esc(g.answer);
+      if (g.flags && g.flags.length) fb += '<br><span class="v-mid">Unclear in the recording, not held against you: ' + esc(g.flags.join('; ')) + '</span>';
+      if (g.hits && g.hits.length) fb += '<br><b>You covered:</b> ' + esc(g.hits.join('; '));
+      if (g.missed && g.missed.length) fb += '<br><b>You missed:</b> ' + esc(g.missed.join('; '));
+      if (g.note) fb += '<br>' + esc(g.note);
+      if (g.audio) fb += '<br><audio controls preload="none" style="width:100%;margin-top:8px" src="' + esc(g.audio) + '"></audio>';
+      fb += '</div>';
     }
-    h += '<details><summary>Model answer</summary><ul>' + (q.keys || []).map(function (k) { return '<li>' + esc(k.l) + '</li>'; }).join('') + '</ul></details>';
   }
-  if (window.EXPL && window.EXPL[i.id]) h += '<div class="fx"><b>Full explanation</b><p>' + esc(window.EXPL[i.id]) + '</p></div>';
+  h += fb;
+  if (window.EXPL && window.EXPL[i.id]) h += '<div class="fx"><b>The answer and why</b>' + fxhtml(window.EXPL[i.id]) + '</div>';
   h += '<p class="muted"><b>Book:</b> ' + esc(b.src) + '</p>';
   if (b.note) h += '<p class="muted">' + esc(b.note) + '</p>';
-  if (b.crops && b.crops.length) b.crops.forEach(function (c) { h += '<div class="cr" data-crop="' + c + '"><span class="muted">Loading book page...</span></div>'; });
+  if (b.crops && b.crops.length) { b.crops.forEach(function (c) { h += '<div class="cr" data-crop="' + c + '"><span class="muted">Book page</span></div>'; }); h += '<p class="zoomhint">Tap a page to open it full screen, pinch or double tap to zoom.</p>'; }
   else h += '<p class="muted">Not found in the book.</p>';
   return h + '</div>';
 }
 function draw() {
   var st = state(), el = $('#res'); if (!el || !st) return;
   var scrollY = el.scrollTop, items = compute(st), s = summary(items);
-  var nav = '<div class="ng">' + items.map(function (i, n) { return '<button class="' + cls(i) + '" data-g="' + i.id + '">' + (i.id) + '</button>'; }).join('') + '</div><div class="muted">Green good, amber partial, red low, grey waiting or bonus.</div>';
-  el.innerHTML = '<div class="rt"><button id="rclose">← Back</button><b>Results</b></div><div class="rb">' + sumHtml(s) + '<div class="rc"><h2>Questions</h2>' + nav + '</div>' + items.map(function (i) { return card(i, st); }).join('') + '</div>';
+  function grid(list) { return '<div class="ng">' + list.map(function (i) { return '<button class="' + cls(i) + '" data-g="' + i.id + '">' + i.n + '</button>'; }).join('') + '</div>'; }
+  var att = items.filter(function (i) { return i.att; }), no = items.filter(function (i) { return !i.att; });
+  var head = '<div class="rc"><h2>Answered</h2><p class="muted">' + att.length + ' answered, ' + no.length + ' not answered. Numbers match the paper. Green good, amber partial, red low, grey waiting or bonus.</p>' + grid(att) + '</div>';
+  if (no.length) head += '<div class="rc"><h2>Not answered</h2><p class="muted">' + no.length + ' left blank.</p>' + grid(no) + '</div>';
+  el.innerHTML = '<div class="rt"><button id="rclose">← Back</button><b>Results</b></div><div class="rb">' + sumHtml(s) + head + att.map(function (i) { return card(i, st); }).join('') + (no.length ? '<div class="rc"><h2>Questions you did not answer</h2><p class="muted">Shown with the answer and the explanation, so you can learn them.</p></div>' + no.map(function (i) { return card(i, st); }).join('') : '') + '</div>';
   $('#rclose').onclick = close;
   el.querySelectorAll('[data-g]').forEach(function (b) { b.onclick = function () { var t = $('#rq-' + b.dataset.g); if (t) t.scrollIntoView(); }; });
   el.scrollTop = scrollY; cropWire();
 }
 function rpost(o) { return fetch(RECEIVER, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(o), redirect: 'follow' }); }
-var CC = {}, cq = [], cbusy = 0;
-function cropFill(el, uri) { el.innerHTML = '<img src="' + uri + '" alt="Book page crop">'; }
-function cropGet(name, tries, cb) {
-  var st = state(); if (!st) return;
-  rpost({ kind: 'fetch', sid: st.sid, crop: name }).then(function (r) { return r.json(); }).then(function (j) {
-    if (j && j.ok && j.data) { CC[name] = j.data; cb(true); } else throw new Error('x');
-  }).catch(function () { if (tries > 0) setTimeout(function () { cropGet(name, tries - 1, cb); }, 1500 + Math.random() * 1500); else cb(false); });
+
+var CC = {}, io = null, pre = [];
+function zoom(src, cap) {
+  var v = document.createElement('div'); v.id = 'zv';
+  v.innerHTML = '<div class="zbar"><span>' + esc(cap || 'Book page') + '</span><button id="zclose">Done</button></div><img src="' + src + '" alt="Book page crop">';
+  document.body.appendChild(v);
+  v.querySelector('#zclose').onclick = function () { v.remove(); };
+  var im = v.querySelector('img'), z = 2.2;
+  im.style.width = (z * 100) + '%';
+  im.ondblclick = function () { z = z > 1.5 ? 1 : 2.2; im.style.width = (z * 100) + '%'; };
 }
-function cropPump() {
-  while (cbusy < 2 && cq.length) {
-    (function (el) { var n = el.dataset.crop; if (CC[n]) { cropFill(el, CC[n]); return; } cbusy++; cropGet(n, 6, function (ok) { cbusy--; if (ok) cropFill(el, CC[n]); else { el.innerHTML = '<span class="muted">Could not load this book page. Tap to retry.</span>'; el.onclick = function () { el.innerHTML = '<span class="muted">Loading book page...</span>'; cq.push(el); cropPump(); }; } cropPump(); }); })(cq.shift());
-  }
+function cropUri(name) { return 'bc-a-' + name + '.jpg'; }
+function cropFill(el, name) {
+  var uri = cropUri(name);
+  el.innerHTML = '<img src="' + uri + '" loading="lazy" decoding="async" alt="Book page crop">';
+  var im = el.querySelector('img');
+  im.onclick = function () { zoom(uri, 'Book page'); };
 }
-var io = null;
+function preload(names) { names.forEach(function (n) { var u = cropUri(n); if (pre.indexOf(u) < 0) { pre.push(u); var i = new Image(); i.src = u; } }); }
 function cropWire() {
   var el = $('#res'); if (!el) return;
-  if (!io && window.IntersectionObserver) io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { io.unobserve(e.target); cq.push(e.target); cropPump(); } }); }, { root: el, rootMargin: '600px' });
-  el.querySelectorAll('.cr').forEach(function (c) { if (CC[c.dataset.crop]) cropFill(c, CC[c.dataset.crop]); else if (io) io.observe(c); else { cq.push(c); } });
-  cropPump();
+  var all = [].slice.call(el.querySelectorAll('.cr'));
+  preload(all.slice(0, 3).map(function (c) { return c.dataset.crop; }));
+  if (!io && window.IntersectionObserver) io = new IntersectionObserver(function (es) {
+    es.forEach(function (e) {
+      if (!e.isIntersecting) return;
+      io.unobserve(e.target);
+      var n = all.indexOf(e.target);
+      cropFill(e.target, e.target.dataset.crop);
+      preload(all.slice(n + 1, n + 4).map(function (c) { return c.dataset.crop; }));
+    });
+  }, { root: el, rootMargin: '300px' });
+  all.forEach(function (c) { if (io) io.observe(c); else cropFill(c, c.dataset.crop); });
 }
 function poll() {
   var st = state(); if (!st) return;
