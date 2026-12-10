@@ -1254,6 +1254,8 @@ function resultCard(q){
                     ? '<p class="ans muted">Grading failed for this answer.</p>'
                     : '<p class="ans muted">No feedback was written for this answer.</p>'));
   }
+  h += '<h3 class="blk">Correct answer and explanation</h3>' + correctLine(q)
+     + (q.explanation ? '<p class="ans">' + esc(q.explanation) + '</p>' : '');
   var cs = q.crops || [];
   if (cs.length) {
     h += '<div class="strip">' + cs.map(function(c){
@@ -1262,8 +1264,6 @@ function resultCard(q){
       return '<img class="crop" loading="lazy" decoding="async" src="' + esc(DB.pages + p) + '" alt="' + esc(pg) + '">';
     }).join('') + '</div>';
   }
-  h += '<h3 class="blk">Correct answer and explanation</h3>' + correctLine(q)
-     + (q.explanation ? '<p class="ans">' + esc(q.explanation) + '</p>' : '');
   return h + '</div>';
 }
 function resSig(q){
